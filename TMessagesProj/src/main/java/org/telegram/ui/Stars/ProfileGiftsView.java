@@ -52,6 +52,21 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         this.active = f;
     }
 
+    private final Runnable floatRunnable = new Runnable() {
+        @Override
+        public void run() {
+            invalidate();
+            if (isAttachedToWindow() && !ProfileGiftsView.this.gifts.isEmpty() && ProfileGiftsView.this.expandProgress < 1.0f && ProfileGiftsView.this.collapseProgress > 0f) {
+                postDelayed(this, 33);
+            }
+        }
+    };
+
+    private void startFloatAnimation() {
+        removeCallbacks(floatRunnable);
+        postDelayed(floatRunnable, 33);
+    }
+
     public ProfileGiftsView(Context context, int currentAccount, long dialogId, @NonNull View avatarContainer, ProfileActivity.AvatarImageView avatarImage, Theme.ResourcesProvider resourcesProvider) {
         super(context);
 
@@ -71,6 +86,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         if (this.expandProgress != progress) {
             this.expandProgress = progress;
             invalidate();
+            startFloatAnimation();
         }
     }
 
@@ -80,6 +96,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         if (this.collapseProgress != newProgress) {
             this.collapseProgress = newProgress;
             invalidate();
+            startFloatAnimation();
         }
     }
 
@@ -138,12 +155,14 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         }
 
         update();
+        startFloatAnimation();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
 
+        removeCallbacks(floatRunnable);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
 
         for (Gift gift : gifts) {
@@ -366,6 +385,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         if (changed)
             invalidate();
+        startFloatAnimation();
     }
 
     private final TimeInterpolator giftCollapseXInterpolator = new DecelerateInterpolator();
@@ -389,6 +409,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         canvas.save();
         canvas.clipRect(0, 0, getWidth(), expandY);
+
+        final long now = System.currentTimeMillis();
 
         final float acx = ax + aw / 2.0f;
         final float acy = ay + ah / 2.0f;
@@ -461,7 +483,13 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
             }
 
-            gift.draw(canvas, gx, gy, scale, 0, alpha, 1f);
+            final float floatPhase = now / 760f + gift.position * 1.7f;
+            final float orbitPhase = now / 5200f * (float) (Math.PI * 2) + gift.position * ((float) (Math.PI * 2) / Math.max(1, maxCount));
+            gx += (float) Math.sin(floatPhase) * dp(3) + (float) Math.cos(orbitPhase) * dp(2.5f);
+            gy += (float) Math.cos(floatPhase * 0.83f) * dp(5) + (float) Math.sin(orbitPhase) * dp(2.5f);
+            final float rotate = (float) Math.sin(floatPhase * 0.61f) * 8f;
+
+            gift.draw(canvas, gx, gy, scale, rotate, alpha, 1f);
         }
 
         canvas.restore();
