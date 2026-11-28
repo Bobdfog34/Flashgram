@@ -3818,7 +3818,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         };
         sharedMediaLayout.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.MATCH_PARENT));
 //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        if (userId != 0) {
+        if (userId == 0 || imageUpdater == null || myProfile) {
             musicView = new ProfileMusicView(context, resourcesProvider);
             balanceView = new ProfileBalanceView(context, resourcesProvider);
             musicView.setTrailingView(balanceView);
@@ -10920,16 +10920,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
-        hasBalance = userId != 0;
-        if (hasBalance) {
-            if (userInfo == null) {
-                userInfo = new TLRPC.UserFull();
-            }
-            if (userInfo.wallet_card == null) {
-                userInfo.wallet_card = new TL_wallet.card();
-                userInfo.wallet_card.balance = 0;
-            }
-        }
+        hasBalance = userId != 0 && (imageUpdater == null || myProfile);
 
         unblockRow = -1;
         joinRow = -1;

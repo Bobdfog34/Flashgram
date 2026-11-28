@@ -1421,6 +1421,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean autoPlayingMedia;
 
     ArrayList<BotButton> botButtons = new ArrayList<>();
+    private final HashMap<String, BotButton> botButtonsByData = new HashMap<>();
+    private final HashMap<String, BotButton> botButtonsByPosition = new HashMap<>();
+    private String botButtonsLayout;
     private ChatMessageBotButtons botKeyboard;
     int widthForButtons;
     private boolean drawStartBotTopic;
