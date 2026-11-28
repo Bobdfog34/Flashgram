@@ -942,6 +942,11 @@ public class StarsController {
             return;
         }
 
+        if ("XTR".equals(option.currency)) {
+            sendStarsToUser(option, user_id, whenDone);
+            return;
+        }
+
         if (BuildVars.useInvoiceBilling() || !BillingController.getInstance().isReady() || TextUtils.isEmpty(option.store_product)) {
             TLRPC.TL_inputStorePaymentStarsGift purpose = new TLRPC.TL_inputStorePaymentStarsGift();
             purpose.stars = option.stars;
@@ -1063,6 +1068,42 @@ public class StarsController {
                     }
                 }
             }));
+        }));
+    }
+
+    // Transfers Stars from the current user's balance to another user. The
+    // server settles this through payments.sendStarsForm with currency XTR and
+    // creates the same private messageActionGiftStars service message as a
+    // regular Stars gift.
+    public void sendStarsToUser(TL_stars.TL_starsGiftOption option, long userId, Utilities.Callback2<Boolean, String> whenDone) {
+        TLRPC.TL_inputStorePaymentStarsGift purpose = new TLRPC.TL_inputStorePaymentStarsGift();
+        purpose.stars = option.stars;
+        purpose.currency = option.currency;
+        purpose.amount = option.amount;
+        purpose.user_id = MessagesController.getInstance(currentAccount).getInputUser(userId);
+
+        TLRPC.TL_inputInvoiceStars invoice = new TLRPC.TL_inputInvoiceStars();
+        invoice.purpose = purpose;
+
+        TL_stars.TL_payments_sendStarsForm req = new TL_stars.TL_payments_sendStarsForm();
+        req.form_id = Utilities.random.nextLong() & 0x7fffffffffffffffL | 1L;
+        req.invoice = invoice;
+
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (response instanceof TLRPC.TL_payments_paymentResult) {
+                TLRPC.TL_payments_paymentResult result = (TLRPC.TL_payments_paymentResult) response;
+                Utilities.stageQueue.postRunnable(() -> MessagesController.getInstance(currentAccount).processUpdates(result.updates, false));
+                invalidateTransactions(true);
+                if (whenDone != null) {
+                    whenDone.run(true, null);
+                }
+            } else if (error != null) {
+                if (whenDone != null) {
+                    whenDone.run(false, error.text);
+                }
+            } else if (whenDone != null) {
+                whenDone.run(false, "UNKNOWN_RESPONSE");
+            }
         }));
     }
 
