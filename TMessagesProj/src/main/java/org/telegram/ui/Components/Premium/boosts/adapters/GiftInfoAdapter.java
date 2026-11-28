@@ -231,7 +231,7 @@ public abstract class GiftInfoAdapter extends RecyclerListView.SelectionAdapter 
     }
 
     private void share() {
-        final String slugLink = "https://quatrogram.net/giftcode/" + slug;
+        final String slugLink = "https://flashgram.net/giftcode/" + slug;
         Bundle args = new Bundle();
         args.putBoolean("onlySelect", true);
         args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);

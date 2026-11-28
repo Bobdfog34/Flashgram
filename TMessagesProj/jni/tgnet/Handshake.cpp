@@ -46,7 +46,13 @@ Handshake::~Handshake() {
 }
 
 void Handshake::beginHandshake(bool reconnect) {
-    if (LOGS_ENABLED) DEBUG_D("account%u dc%u handshake: begin, type = %d", currentDatacenter->instanceNum, currentDatacenter->datacenterId, handshakeType);
+    if (handshakeRetries >= 8) {
+        if (LOGS_ENABLED) DEBUG_E("account%u dc%u handshake: too many retries, aborting handshake loop", currentDatacenter->instanceNum, currentDatacenter->datacenterId);
+        cleanupHandshake();
+        return;
+    }
+    handshakeRetries++;
+    if (LOGS_ENABLED) DEBUG_D("account%u dc%u handshake: begin (retry %d), type = %d", currentDatacenter->instanceNum, currentDatacenter->datacenterId, handshakeRetries, handshakeType);
     cleanupHandshake();
     Connection *connection = getConnection();
     handshakeState = 1;
@@ -363,8 +369,8 @@ void Handshake::processHandshakeResponse_resPQ(TLObject *message, int64_t messag
             }
         } else {
             if (serverPublicKeys.empty()) {
-                serverPublicKeys.emplace_back("-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAxF//0M0+/5PzgdNagTX+J+dJgr75ZCTuiG8i4x7YwmJF+jiOGCjm\n7X7BLCaMc1+hOZYDL3+Gvle/AKykW1qouaCJMVx/H+2l8LFXLelZ2PLawTb8A7Bl\nTqWzL3db5BugMNWziL9TuhR8In1bwKY07QVpR9in5zjAsAGLBk+mGt0DnVyMf1Xo\np2lLCFNmm0F4ykcAeaLCCIPbGWddliLY8xEEhI4GO2l1U3kZMwIOdOnAGJFtgUAo\nTe+FHR6F1s9adCVZB1teL/hf9R+WmekJwygVz0MYEH7y6U49T45+/W7OF6X6g0W0\nj1uSSrsY4qN7twxbTad9zdGZ7ys+9v+PuQIDAQAB\n-----END RSA PUBLIC KEY-----");
-                serverPublicKeysFingerprints.push_back(0x9dbe5a4c45febeff);
+                serverPublicKeys.emplace_back("-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAzEMxveJVqyVM4L6dzyFMEviT9cWhUTQ71uH1Z6ZzMajIk6c1pAV4\n8VYWG4hPfROlTFnDf6cFuqpFF6shVzrXf5AsZNj8P72hcMnVCKmoBOo5IZxRSg4a\n2srLB0m1vlEzRFF1yZvn54zdiadsj4qMGfcuFUgGetxmzSBqchtbymJCtqxR9N4S\n83ZjIFRnvJ82mmo8eZhCIEwSKLvLTaL7bTVGOGqchAPLA5qlvY0IImNursImv1vL\n4C0Rltv3je8VmGr6ZpIAgibDxw3JMQJf9dywYQfXikgMOP7yrruqt2oHm2Rgi0gQ\nOYSpYl3Vq9q6WnxiNI7+cbdqqXVvNjtgSwIDAQAB\n-----END RSA PUBLIC KEY-----");
+                serverPublicKeysFingerprints.push_back(0xc37f20620ef9f5ac);
             }
 
             size_t count2 = serverPublicKeysFingerprints.size();

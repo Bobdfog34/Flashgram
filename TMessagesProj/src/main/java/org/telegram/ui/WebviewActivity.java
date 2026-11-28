@@ -232,7 +232,7 @@ public class WebviewActivity extends BaseFragment {
             CookieManager cookieManager = CookieManager.getInstance();
             cookieManager.setAcceptThirdPartyCookies(webView, true);
             if (type == TYPE_GAME) {
-                webView.addJavascriptInterface(new TelegramWebviewProxy(), "QuatrogramWebviewProxy");
+                webView.addJavascriptInterface(new TelegramWebviewProxy(), "FlashgramWebviewProxy");
             }
         }
 
@@ -246,7 +246,7 @@ public class WebviewActivity extends BaseFragment {
                 if ("tg".equals(uri.getScheme())) {
                     if (type == TYPE_STAT) {
                         try {
-                            uri = Uri.parse(url.replace("tg:statsrefresh", "tg://quatrogram.net"));
+                            uri = Uri.parse(url.replace("tg:statsrefresh", "tg://flashgram.net"));
                             reloadStats(uri.getQueryParameter("params"));
                         } catch (Throwable e) {
                             FileLog.e(e);

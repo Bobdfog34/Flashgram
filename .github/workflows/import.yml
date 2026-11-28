@@ -1,4 +1,4 @@
-name: Import Telegram source + Quatrogram patches
+name: Import Telegram source + Flashgram patches
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: quatrogram-import
+  group: flashgram-import
   cancel-in-progress: false
 
 jobs:
@@ -24,11 +24,11 @@ jobs:
       PATCH_REPO: https://github.com/iamxvbaba/gramsrv-telegram.git
       APP_VERSION_NAME: '13.3.1'
       APP_VERSION_CODE: '7310'
-      APP_DISPLAY_NAME: ${{ vars.APP_DISPLAY_NAME || 'Quatrogram' }}
+      APP_DISPLAY_NAME: ${{ vars.APP_DISPLAY_NAME || 'Flashgram' }}
       SERVER_HOST: ${{ vars.SERVER_HOST || '10.172.61.102' }}
       SERVER_PORT: ${{ vars.SERVER_PORT || '2398' }}
       DC_ID: ${{ vars.DC_ID || '2' }}
-      LINK_DOMAIN: ${{ vars.LINK_DOMAIN || 'quatrogram.net' }}
+      LINK_DOMAIN: ${{ vars.LINK_DOMAIN || 'flashgram.net' }}
       SERVER_RSA_FINGERPRINT: ${{ vars.SERVER_RSA_FINGERPRINT || '0x9dbe5a4c45febeff' }}
     steps:
       - name: Checkout repository config
@@ -45,8 +45,8 @@ jobs:
         run: |
           git clone --recursive --shallow-submodules --depth 1 -b "${UPSTREAM_REF:-master}" "$UPSTREAM_REPO" src
           cd src
-          git config user.name "quatrogram-bot"
-          git config user.email "quatrogram-bot@users.noreply.github.com"
+          git config user.name "flashgram-bot"
+          git config user.email "flashgram-bot@users.noreply.github.com"
           echo "Upstream HEAD: $(git rev-parse HEAD)"
 
       - name: Fetch gramsrv patch commits
@@ -86,8 +86,8 @@ jobs:
           git add -A
           # Drop the shallow upstream history: its missing parent object makes
           # GitHub reject the pack. A parentless commit is pushed instead.
-          git checkout --orphan quatrogram-release
+          git checkout --orphan flashgram-release
           git add -A
-          git -c user.name="quatrogram-bot" -c user.email="quatrogram-bot@users.noreply.github.com" \
-            commit -m "Quatrogram $APP_VERSION_NAME source for gramsrv"
+          git -c user.name="flashgram-bot" -c user.email="flashgram-bot@users.noreply.github.com" \
+            commit -m "Flashgram $APP_VERSION_NAME source for gramsrv"
           git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:master

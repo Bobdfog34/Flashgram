@@ -424,7 +424,7 @@ public class CreateBotAlert {
                                     ),
                                     () -> {
                                         sheet.dismiss();
-                                        Browser.openUrl(context, "https://quatrogram.net/BotFather?start=deletebot");
+                                        Browser.openUrl(context, "https://flashgram.net/BotFather?start=deletebot");
                                     },
                                     resourcesProvider
                                 )

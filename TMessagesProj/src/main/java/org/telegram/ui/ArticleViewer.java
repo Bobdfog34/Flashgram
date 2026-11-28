@@ -9270,7 +9270,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
                 webView.getSettings().setAllowContentAccess(true);
                 webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
-                webView.addJavascriptInterface(new TelegramWebviewProxy(), "QuatrogramWebviewProxy");
+                webView.addJavascriptInterface(new TelegramWebviewProxy(), "FlashgramWebviewProxy");
 
                 webView.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                 CookieManager cookieManager = CookieManager.getInstance();
@@ -9406,7 +9406,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 try {
                     if (currentBlock.html != null) {
                         if (webView != null) {
-                            webView.loadDataWithBaseURL("https://quatrogram.net/embed", currentBlock.html, "text/html", "UTF-8", null);
+                            webView.loadDataWithBaseURL("https://flashgram.net/embed", currentBlock.html, "text/html", "UTF-8", null);
                             webView.setVisibility(VISIBLE);
                         }
                         if (videoView != null) {

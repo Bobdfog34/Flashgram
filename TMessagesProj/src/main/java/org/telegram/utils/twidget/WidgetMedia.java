@@ -1167,8 +1167,8 @@ public final class WidgetMedia {
         public void onAction(WidgetSandboxMessage message, JSONObject action) {
             Entry entry = entryOf(message);
             String kind = action.optString("kind");
-            if ("openLink".equals(kind) || "openQuatrogramLink".equals(kind)) {
-                openLink(action.optString("url"), "openQuatrogramLink".equals(kind));
+            if ("openLink".equals(kind) || "openFlashgramLink".equals(kind)) {
+                openLink(action.optString("url"), "openFlashgramLink".equals(kind));
             } else if ("haptic".equals(kind)) {
                 // Only a widget on screen plays one: one running off screen for its height is not seen (§2.7).
                 View view = entry != null && entry.shown > 0 && entry.owner != null ? entry.owner.hostView() : null;

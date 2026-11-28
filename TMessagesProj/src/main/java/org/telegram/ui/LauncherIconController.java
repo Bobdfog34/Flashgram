@@ -51,7 +51,7 @@ public class LauncherIconController {
 
         public ComponentName getComponentName(Context ctx) {
             if (componentName == null) {
-                componentName = new ComponentName(ctx.getPackageName(), "org.quatrogram.netssenger." + key);
+                componentName = new ComponentName(ctx.getPackageName(), "org.flashgram.netssenger." + key);
             }
             return componentName;
         }

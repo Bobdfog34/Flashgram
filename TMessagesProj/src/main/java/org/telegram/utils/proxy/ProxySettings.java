@@ -103,14 +103,14 @@ public final class ProxySettings {
         StringBuilder url;
         switch (type) {
             case MTPROTO:
-                url = new StringBuilder("https://quatrogram.net/proxy?");
+                url = new StringBuilder("https://flashgram.net/proxy?");
                 break;
             case WEB:
-                url = new StringBuilder("https://quatrogram.net/webproxy?");
+                url = new StringBuilder("https://flashgram.net/webproxy?");
                 break;
             case SOCKS5:
             default:
-                url = new StringBuilder("https://quatrogram.net/socks?");
+                url = new StringBuilder("https://flashgram.net/socks?");
                 break;
         }
 
@@ -235,7 +235,7 @@ public final class ProxySettings {
                 }
 
                 host = host.toLowerCase();
-                if (!host.equals("quatrogram.net")) {
+                if (!host.equals("flashgram.net")) {
                     return null;
                 }
 
@@ -271,7 +271,7 @@ public final class ProxySettings {
                     return null;
                 }
 
-                uri = Uri.parse("tg://quatrogram.net/" + url.substring(queryIndex));
+                uri = Uri.parse("tg://flashgram.net/" + url.substring(queryIndex));
             } else {
                 return null;
             }

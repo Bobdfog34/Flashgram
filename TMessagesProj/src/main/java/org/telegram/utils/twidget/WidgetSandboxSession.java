@@ -65,7 +65,7 @@ public final class WidgetSandboxSession {
         void onDiagnostics(JSONObject diagnostics);
 
         /**
-         * What the widget asks the client to do, already checked: {"kind":"openLink"|"openQuatrogramLink",
+         * What the widget asks the client to do, already checked: {"kind":"openLink"|"openFlashgramLink",
          * "url"}, {"kind":"haptic","haptic","value"?} or {"kind":"ready"} (docs/sdk-v1.md §5.2, §5.3).
          */
         default void onAction(JSONObject action) {}
@@ -684,8 +684,8 @@ public final class WidgetSandboxSession {
             }
             String actionKind = action.optString("kind");
             boolean allowed;
-            if ("openLink".equals(actionKind) || "openQuatrogramLink".equals(actionKind)) {
-                allowed = WidgetGate.link(action.optString("url"), "openQuatrogramLink".equals(actionKind)) && gate.privileged(visible);
+            if ("openLink".equals(actionKind) || "openFlashgramLink".equals(actionKind)) {
+                allowed = WidgetGate.link(action.optString("url"), "openFlashgramLink".equals(actionKind)) && gate.privileged(visible);
             } else if ("haptic".equals(actionKind)) {
                 allowed = gate.haptic(visible);
             } else {

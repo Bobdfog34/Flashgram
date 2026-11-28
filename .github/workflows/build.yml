@@ -1,4 +1,4 @@
-name: Build Quatrogram APK
+name: Build Flashgram APK
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quatrogram-build
+  group: flashgram-build
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +48,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build release APK
-        run: ./gradlew :TMessagesProj_App:assembleAfatRelease --stacktrace --no-daemon
+        run: ./gradlew :TMessagesProj_App:assembleArm64Release --stacktrace --no-daemon
         env:
           GRADLE_OPTS: '-Xmx6g'
 
@@ -58,7 +58,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Quatrogram-APK
+          name: Flashgram-APK
           path: TMessagesProj_App/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 30

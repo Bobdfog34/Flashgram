@@ -1225,7 +1225,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                     cookieManager.setAcceptThirdPartyCookies(webView, true);
                 }
                 if (Build.VERSION.SDK_INT >= 17) {
-                    webView.addJavascriptInterface(new TelegramWebviewProxy(), "QuatrogramWebviewProxy");
+                    webView.addJavascriptInterface(new TelegramWebviewProxy(), "FlashgramWebviewProxy");
                 }
                 webView.setWebViewClient(new WebViewClient() {
                     @Override
@@ -1256,7 +1256,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                         shouldNavigateBack = !url.equals(webViewUrl);
                         try {
                             Uri uri = Uri.parse(url);
-                            if ("quatrogram.net".equals(uri.getHost())) {
+                            if ("flashgram.net".equals(uri.getHost())) {
                                 goToNextStep();
                                 return true;
                             }
@@ -2538,7 +2538,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                         public boolean shouldOverrideUrlLoading(WebView view, String url) {
                             try {
                                 Uri uri = Uri.parse(url);
-                                if ("quatrogram.net".equals(uri.getHost())) {
+                                if ("flashgram.net".equals(uri.getHost())) {
                                     goToNextStep();
                                     return true;
                                 }

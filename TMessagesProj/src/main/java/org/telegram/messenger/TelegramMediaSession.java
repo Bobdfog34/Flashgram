@@ -59,7 +59,7 @@ public class TelegramMediaSession {
         return instance;
     }
 
-    private static final String SESSION_TAG = "QuatrogramMediaSession";
+    private static final String SESSION_TAG = "FlashgramMediaSession";
     private static final String MEDIA_ID_ROOT = "__ROOT__";
     private static final String MEDIA_ID_CHAT_PREFIX = "__CHAT_";
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finalize the imported Telegram Android source for Quatrogram.
+"""Finalize the imported Telegram Android source for Flashgram.
 
 Runs inside the import workflow after the gramsrv patch commits are applied.
 Everything configurable comes from repository variables / workflow env.
@@ -13,11 +13,11 @@ CONFIG = Path('config/.github')
 
 VERSION = os.environ.get('APP_VERSION_NAME', '13.3.1')
 VERSION_CODE = os.environ.get('APP_VERSION_CODE', '7310')
-APP_NAME = os.environ.get('APP_DISPLAY_NAME', 'Quatrogram')
+APP_NAME = os.environ.get('APP_DISPLAY_NAME', 'Flashgram')
 HOST = os.environ.get('SERVER_HOST', '10.172.61.102')
 PORT = os.environ.get('SERVER_PORT', '2398')
 DC_ID = os.environ.get('DC_ID', '2')
-DOMAIN = os.environ.get('LINK_DOMAIN', 'quatrogram.net')
+DOMAIN = os.environ.get('LINK_DOMAIN', 'flashgram.net')
 FINGERPRINT = os.environ.get('SERVER_RSA_FINGERPRINT', '0x9dbe5a4c45febeff')
 KEY_FILE = CONFIG / 'config' / 'server-rsa.pub'
 
@@ -288,7 +288,7 @@ except ValueError:
 try:
     upd_start = s.index('void ConnectionsManager::updateDcSettings(')
     upd_open = s.index('{', upd_start)
-    s = s[:upd_open + 1] + '\n    return; // Quatrogram: endpoint is locked to the bundled server\n' + s[upd_open + 1:]
+    s = s[:upd_open + 1] + '\n    return; // Flashgram: endpoint is locked to the bundled server\n' + s[upd_open + 1:]
 except ValueError:
     print('WARNING: updateDcSettings not found')
 

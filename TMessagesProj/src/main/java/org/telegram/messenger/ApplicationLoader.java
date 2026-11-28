@@ -172,7 +172,7 @@ public class ApplicationLoader extends Application {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return new File("/data/data/org.quatrogram.netssenger/files");
+        return new File("/data/data/org.flashgram.netssenger/files");
     }
 
     public static File getFilesDirFixed(String child) {

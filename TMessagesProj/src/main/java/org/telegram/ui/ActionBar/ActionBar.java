@@ -723,7 +723,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (titleTextView[0] != null) {
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
-            if ("Quatrogram".contentEquals(value)) {
+            if ("Flashgram".contentEquals(value)) {
                 isCenterTitle = true;
                 centerTitleAndGlass = true;
                 titleTextView[0].setGravity(Gravity.CENTER);

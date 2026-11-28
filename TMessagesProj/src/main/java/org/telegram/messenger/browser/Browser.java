@@ -206,9 +206,9 @@ public class Browser {
         if (link == null || TextUtils.isEmpty(link)) {
             return null;
         }
-        final String telesrvPrefix = "quatrogram.net/";
-        final String telesrvHttpPrefix = "http://quatrogram.net/";
-        final String telesrvHttpsPrefix = "https://quatrogram.net/";
+        final String telesrvPrefix = "flashgram.net/";
+        final String telesrvHttpPrefix = "http://flashgram.net/";
+        final String telesrvHttpsPrefix = "https://flashgram.net/";
         if (link.startsWith("@")) {
             return link.substring(1);
         }
@@ -221,10 +221,10 @@ public class Browser {
         if (link.startsWith(telesrvHttpsPrefix)) {
             return link.substring(telesrvHttpsPrefix.length());
         }
-        if (link.startsWith("quatrogram.net/")) {
+        if (link.startsWith("flashgram.net/")) {
             return link.substring(5);
         }
-        if (link.startsWith("http://quatrogram.net/")) {
+        if (link.startsWith("http://flashgram.net/")) {
             return link.substring(12);
         }
         Matcher prefixMatcher = LaunchActivity.PREFIX_T_ME_PATTERN.matcher(link);
@@ -390,7 +390,7 @@ public class Browser {
         if (tryTelegraph) {
             try {
                 String host = AndroidUtilities.getHostAuthority(uri);
-                if (UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser() != null && (isTelegraphUrl(host, true) || "quatrogram.net".equalsIgnoreCase(host) && (uri.toString().toLowerCase().contains("quatrogram.net/faq") || uri.toString().toLowerCase().contains("quatrogram.net/privacy") || uri.toString().toLowerCase().contains("quatrogram.net/blog")))) {
+                if (UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser() != null && (isTelegraphUrl(host, true) || "flashgram.net".equalsIgnoreCase(host) && (uri.toString().toLowerCase().contains("flashgram.net/faq") || uri.toString().toLowerCase().contains("flashgram.net/privacy") || uri.toString().toLowerCase().contains("flashgram.net/blog")))) {
                     final AlertDialog[] progressDialog = new AlertDialog[] {
                         new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER)
                     };
@@ -779,7 +779,7 @@ public class Browser {
 
         Matcher prefixMatcher = LaunchActivity.PREFIX_T_ME_PATTERN.matcher(host);
         if (prefixMatcher.find()) {
-            uri = Uri.parse("https://quatrogram.net/" + prefixMatcher.group(1) + (TextUtils.isEmpty(uri.getPath()) ? "" : "/" + uri.getPath()) + (TextUtils.isEmpty(uri.getQuery()) ? "" : "?" + uri.getQuery()));
+            uri = Uri.parse("https://flashgram.net/" + prefixMatcher.group(1) + (TextUtils.isEmpty(uri.getPath()) ? "" : "/" + uri.getPath()) + (TextUtils.isEmpty(uri.getQuery()) ? "" : "?" + uri.getQuery()));
 
             host = uri.getHost();
             host = host != null ? host.toLowerCase() : "";
@@ -798,7 +798,7 @@ public class Browser {
             return true;
         } else if ("tg".equals(uri.getScheme())) {
             return true;
-        } else if ("quatrogram.net".equals(host)) {
+        } else if ("flashgram.net".equals(host)) {
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 if (all) {
@@ -813,7 +813,7 @@ public class Browser {
                 }
                 return true;
             }
-        } else if ("quatrogram.net".equals(host)) {
+        } else if ("flashgram.net".equals(host)) {
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 if (all) {
@@ -828,10 +828,10 @@ public class Browser {
                 }
                 return true;
             }
-        } else if ("quatrogram.net".equals(host) && uri != null && uri.getPath() != null && uri.getPath().startsWith("/blog/")) {
+        } else if ("flashgram.net".equals(host) && uri != null && uri.getPath() != null && uri.getPath().startsWith("/blog/")) {
             return true;
         } else if (all) {
-            if (host.endsWith("quatrogram.net") || host.endsWith("telegra.ph") || host.endsWith("telesco.pe")) {
+            if (host.endsWith("flashgram.net") || host.endsWith("telegra.ph") || host.endsWith("telesco.pe")) {
                 return true;
             }
         }

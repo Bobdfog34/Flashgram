@@ -1,4 +1,4 @@
-# Quatrogram
+# Flashgram
 
 Telegram-compatible Android client for a self-hosted [gramsrv](https://github.com/iamxvbaba/gramsrv) server.
 
@@ -11,8 +11,8 @@ Telegram-compatible Android client for a self-hosted [gramsrv](https://github.co
 
 | Workflow | What it does |
 |---|---|
-| `Import Telegram source + Quatrogram patches` | Clones upstream Telegram Android with submodules, cherry-picks the gramsrv patches, applies the Quatrogram server lock / version / branding, and pushes the result to `master`. |
-| `Build Quatrogram APK` | Builds `:TMessagesProj_App:assembleAfatRelease` and uploads the APK as an artifact. |
+| `Import Telegram source + Flashgram patches` | Clones upstream Telegram Android with submodules, cherry-picks the gramsrv patches, applies the Flashgram server lock / version / branding, and pushes the result to `master`. |
+| `Build Flashgram APK` | Builds `:TMessagesProj_App:assembleAfatRelease` and uploads the APK as an artifact. |
 
 ## Configuration
 
@@ -23,9 +23,9 @@ Set these as repository **Variables** (Settings → Secrets and variables → Ac
 | `SERVER_HOST` | `10.172.61.102` | MTProto host baked into the APK |
 | `SERVER_PORT` | `2398` | MTProto port |
 | `DC_ID` | `2` | Datacenter ID |
-| `LINK_DOMAIN` | `quatrogram.net` | Domain used for public links |
+| `LINK_DOMAIN` | `flashgram.net` | Domain used for public links |
 | `SERVER_RSA_FINGERPRINT` | `0x9dbe5a4c45febeff` | Fingerprint of the bundled RSA key |
-| `APP_DISPLAY_NAME` | `Quatrogram` | App label |
+| `APP_DISPLAY_NAME` | `Flashgram` | App label |
 
 The RSA public key itself lives in `.github/config/server-rsa.pub`. Replace it together with `SERVER_RSA_FINGERPRINT` when using your own gramsrv identity.
 

@@ -133,7 +133,7 @@ public class InviteUserCell extends FrameLayout implements Theme.Colorable {
         statusTextView.setTag(Theme.key_windowBackgroundWhiteGrayText);
         ThemeBind.textColor(statusTextView, Theme.key_windowBackgroundWhiteGrayText);
         if (currentContact.imported > 0) {
-            statusTextView.setText(LocaleController.formatPluralString("QuatrogramContacts", currentContact.imported));
+            statusTextView.setText(LocaleController.formatPluralString("FlashgramContacts", currentContact.imported));
         } else {
             statusTextView.setText(currentContact.phones.get(0));
         }

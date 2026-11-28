@@ -841,7 +841,7 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
                     linkActionView.setCanEdit(adminId == getAccountInstance().getUserConfig().clientUserId);
                     if (isPublic && adminId == getAccountInstance().getUserConfig().clientUserId) {
                         if (info != null) {
-                            linkActionView.setLink("https://quatrogram.net/" + ChatObject.getPublicUsername(currentChat));
+                            linkActionView.setLink("https://flashgram.net/" + ChatObject.getPublicUsername(currentChat));
                             linkActionView.setUsers(0, null);
                             linkActionView.hideRevokeOption(true);
                         }
@@ -1366,10 +1366,10 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
                 SpannableStringBuilder builder = new SpannableStringBuilder(invite.title);
                 Emoji.replaceEmoji(builder, titleView.getPaint().getFontMetricsInt(), false);
                 titleView.setText(builder);
-            } else if (invite.link.startsWith("https://quatrogram.net/+")) {
-                titleView.setText(MessagesController.getInstance(currentAccount).linkPrefix + "/" + invite.link.substring("https://quatrogram.net/+".length()));
-            } else if (invite.link.startsWith("https://quatrogram.net/joinchat/")) {
-                titleView.setText(invite.link.substring("https://quatrogram.net/joinchat/".length()));
+            } else if (invite.link.startsWith("https://flashgram.net/+")) {
+                titleView.setText(MessagesController.getInstance(currentAccount).linkPrefix + "/" + invite.link.substring("https://flashgram.net/+".length()));
+            } else if (invite.link.startsWith("https://flashgram.net/joinchat/")) {
+                titleView.setText(invite.link.substring("https://flashgram.net/joinchat/".length()));
             } else if (invite.link.startsWith("https://")) {
                 titleView.setText(invite.link.substring("https://".length()));
             } else {

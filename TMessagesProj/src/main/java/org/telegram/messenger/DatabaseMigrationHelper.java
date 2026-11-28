@@ -742,7 +742,7 @@ public class DatabaseMigrationHelper {
             }
 
             try {
-                cursor = database.queryFinalized("SELECT et.mid, m.uid, et.date, equatrogram.netdia FROM enc_tasks_v3 as et INNER JOIN messages as m ON et.mid = m.mid WHERE 1");
+                cursor = database.queryFinalized("SELECT et.mid, m.uid, et.date, eflashgram.netdia FROM enc_tasks_v3 as et INNER JOIN messages as m ON et.mid = m.mid WHERE 1");
             } catch (Exception e) {
                 cursor = null;
                 FileLog.e(e);

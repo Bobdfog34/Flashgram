@@ -68,7 +68,7 @@ public final class WebProxyTransport implements ForegroundDetector.Listener {
     private static final int MAX_STREAMS = 64;
     private static final int MAX_OUTBOUND_ITEMS = 8192;
     private static final int MAX_OUTBOUND_BYTES = 64 * 1024 * 1024;
-    private static final String BRIDGE_OBJECT = "QuatrogramWebProxy";
+    private static final String BRIDGE_OBJECT = "FlashgramWebProxy";
 
     private static final String BASE64_PREFIX = "tproxy-base64:";
     private static final int MAX_BASE64_LENGTH = ((FRAME_HEADER + FRAME_MAX_PAYLOAD + 2) / 3) * 4;
@@ -76,7 +76,7 @@ public final class WebProxyTransport implements ForegroundDetector.Listener {
         "(function(){\n" +
         "'use strict';\n" +
         "try {\n" +
-        " var bridge=window.QuatrogramWebProxy;\n" +
+        " var bridge=window.FlashgramWebProxy;\n" +
         " if(!bridge||typeof bridge.postMessage!=='function'||typeof bridge.onmessage!=='function')return false;\n" +
         " var nativePost=bridge.postMessage;\n" +
         " var receive=bridge.onmessage;\n" +

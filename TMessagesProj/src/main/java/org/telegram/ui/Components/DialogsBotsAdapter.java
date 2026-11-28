@@ -83,7 +83,7 @@ public class DialogsBotsAdapter extends UniversalAdapter {
                         if (alert[0] != null) {
                             alert[0].dismiss();
                         }
-                        Browser.openUrl(context, "https://quatrogram.net/" + username);
+                        Browser.openUrl(context, "https://flashgram.net/" + username);
                     }
                     @Override
                     public void updateDrawState(@NonNull TextPaint ds) {
