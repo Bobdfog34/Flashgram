@@ -1,0 +1,42 @@
+{
+  "name": "flashgram-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Flashgram Windows desktop client",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "teleproto": "1.233.0"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "ru.flashgram.desktop",
+    "productName": "Flashgram",
+    "artifactName": "Flashgram-Setup-${version}.exe",
+    "files": [
+      "main.js",
+      "preload.js",
+      "server-rsa.pem",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

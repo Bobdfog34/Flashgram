@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashgram</title>
+<style>
+  :root { color-scheme: dark; --bg:#0e1621; --panel:#17212b; --panel2:#1f2d3b; --accent:#3390ec; --text:#e9eef5; --muted:#8a98a7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+  #app { display:flex; height:100vh; }
+  #sidebar { width:320px; border-right:1px solid #0a1018; background:var(--panel); display:flex; flex-direction:column; }
+  #brand { padding:18px 20px; font-size:22px; font-weight:700; color:var(--accent); display:flex; align-items:center; justify-content:space-between; }
+  #brand small { font-size:11px; color:var(--muted); font-weight:500; }
+  #search { margin:0 12px 10px; padding:9px 12px; border-radius:9px; border:1px solid #263748; background:var(--panel2); color:var(--text); outline:none; }
+  #dialogs { flex:1; overflow-y:auto; }
+  .dialog { padding:12px 16px; border-bottom:1px solid #202e3c; cursor:pointer; display:flex; justify-content:space-between; gap:10px; }
+  .dialog:hover { background:var(--panel2); }
+  .dialog.active { background:#20374d; }
+  .dialog-title { font-weight:600; margin-bottom:4px; }
+  .dialog-preview { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:210px; }
+  .badge { background:var(--accent); color:#fff; border-radius:10px; font-size:11px; padding:1px 7px; align-self:center; }
+  #chat { flex:1; display:flex; flex-direction:column; background:#0f1923; }
+  #chat-header { height:56px; padding:0 22px; display:flex; align-items:center; border-bottom:1px solid #202e3c; font-weight:600; }
+  #messages { flex:1; overflow-y:auto; padding:22px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:65%; padding:9px 13px; border-radius:14px; background:var(--panel2); align-self:flex-start; white-space:pre-wrap; word-break:break-word; }
+  .msg.out { background:#2b5278; align-self:flex-end; }
+  .msg .meta { display:block; font-size:10px; color:var(--muted); margin-top:4px; }
+  #composer { display:flex; gap:10px; padding:14px; border-top:1px solid #202e3c; }
+  #message-input { flex:1; border-radius:10px; border:1px solid #263748; background:var(--panel2); color:var(--text); padding:11px 14px; outline:none; font-size:14px; }
+  button { border:0; border-radius:10px; background:var(--accent); color:#fff; padding:0 20px; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#b44; color:#fff; padding:10px 16px; border-radius:8px; display:none; z-index:30; }
+  #prompt-overlay { position:fixed; inset:0; background:rgba(5,10,15,.78); display:none; align-items:center; justify-content:center; z-index:20; }
+  .prompt-card { width:400px; background:var(--panel); border:1px solid #2a3c4e; border-radius:14px; padding:24px; box-shadow:0 20px 60px #0008; }
+  .prompt-card h3 { margin:0 0 8px; }
+  .prompt-card p { margin:0 0 16px; color:var(--muted); font-size:13px; }
+  .prompt-card input { width:100%; padding:11px 12px; border-radius:9px; border:1px solid #31465a; background:var(--panel2); color:var(--text); outline:none; margin-bottom:14px; }
+  .prompt-card button { width:100%; height:40px; }
+  #welcome { margin:auto; text-align:center; color:var(--muted); }
+  #welcome h2 { color:var(--text); }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div id="brand">Flashgram <small id="me"></small></div>
+    <input id="search" placeholder="Search chats">
+    <div id="dialogs"><div id="welcome"><h2>Flashgram</h2><p>Signing in…</p></div></div>
+  </aside>
+  <main id="chat">
+    <div id="chat-header">Select a chat</div>
+    <div id="messages"></div>
+    <div id="composer">
+      <input id="message-input" placeholder="Write a message" disabled>
+      <button id="send" disabled>Send</button>
+    </div>
+  </main>
+</div>
+<div id="prompt-overlay">
+  <form class="prompt-card" id="prompt-form">
+    <h3 id="prompt-title">Flashgram</h3>
+    <p id="prompt-hint"></p>
+    <input id="prompt-input" autocomplete="off" autofocus>
+    <button type="submit">Continue</button>
+  </form>
+</div>
+<div id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let activeDialog = null;
+let promptResolve = null;
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').style.display = 'block';
+  setTimeout(() => { $('toast').style.display = 'none'; }, 4500);
+}
+
+function showPrompt(payload) {
+  const titles = { phone: 'Phone number', code: 'Login code', password: 'Two-factor password' };
+  $('prompt-title').textContent = titles[payload.kind] || 'Flashgram';
+  $('prompt-hint').textContent = payload.hint || '';
+  $('prompt-input').value = '';
+  $('prompt-overlay').style.display = 'flex';
+  $('prompt-input').focus();
+  promptResolve = true;
+}
+
+$('prompt-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!promptResolve) return;
+  const value = $('prompt-input').value;
+  promptResolve = null;
+  $('prompt-overlay').style.display = 'none';
+  await window.flashgram.answer(value);
+});
+
+function renderDialogs(items) {
+  const box = $('dialogs');
+  box.innerHTML = '';
+  const query = $('search').value.toLowerCase().trim();
+  const filtered = (items || []).filter(d => !query || (d.title || '').toLowerCase().includes(query));
+  if (!filtered.length) {
+    box.innerHTML = '<div id="welcome"><h2>No chats</h2><p>Start a conversation in Flashgram.</p></div>';
+    return;
+  }
+  for (const d of filtered) {
+    const row = document.createElement('div');
+    row.className = 'dialog' + (d.id === activeDialog ? ' active' : '');
+    row.innerHTML = '<div><div class="dialog-title"></div><div class="dialog-preview"></div></div>';
+    row.querySelector('.dialog-title').textContent = d.title;
+    row.querySelector('.dialog-preview').textContent = d.preview || 'Open chat';
+    if (d.unread) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = d.unread;
+      row.appendChild(badge);
+    }
+    row.addEventListener('click', async () => {
+      activeDialog = d.id;
+      $('chat-header').textContent = d.title;
+      $('message-input').disabled = false;
+      $('send').disabled = false;
+      renderDialogs(filtered);
+      await window.flashgram.openDialog(d.id);
+    });
+    box.appendChild(row);
+  }
+}
+
+function renderMessages(payload) {
+  if (!payload || payload.dialogId !== activeDialog) return;
+  const box = $('messages');
+  box.innerHTML = '';
+  for (const m of payload.items || []) {
+    const div = document.createElement('div');
+    div.className = 'msg' + (m.outgoing ? ' out' : '');
+    const text = document.createElement('span');
+    text.textContent = m.text || '[media]';
+    div.appendChild(text);
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = m.date;
+    div.appendChild(meta);
+    box.appendChild(div);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+async function send() {
+  const input = $('message-input');
+  const text = input.value.trim();
+  if (!text || !activeDialog) return;
+  input.value = '';
+  const result = await window.flashgram.sendMessage(text);
+  if (result && !result.ok) toast(result.error || 'Send failed');
+}
+
+window.flashgram.onPrompt(showPrompt);
+window.flashgram.onError(toast);
+window.flashgram.onReady((me) => { $('me').textContent = me.name; });
+window.flashgram.onDialogs(renderDialogs);
+window.flashgram.onMessages(renderMessages);
+
+$('send').addEventListener('click', send);
+$('message-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+$('search').addEventListener('input', async () => {
+  const r = await window.flashgram.dialogs();
+  if (r && r.ok) renderDialogs(r.items);
+});
+
+(async () => {
+  const r = await window.flashgram.login();
+  if (!r || !r.ok) {
+    toast((r && r.error) || 'Sign-in failed');
+    return;
+  }
+  const d = await window.flashgram.dialogs();
+  if (d && d.ok) renderDialogs(d.items);
+})();
+</script>
+</body>
+</html>
