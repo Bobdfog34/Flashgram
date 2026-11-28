@@ -20,7 +20,7 @@ final class GramWalletDns {
     static String normalizeDomain(String value) {
         if (value == null || value.length() > 126) return null;
         final String domain = value.toLowerCase(Locale.ROOT);
-        return domain.matches("[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.ton") ? domain : null;
+        return domain.matches("[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.(?:ton|fg|gram|flash)") ? domain : null;
     }
 
     static int resolve(int account, String domain, Utilities.Callback<String> callback) {
