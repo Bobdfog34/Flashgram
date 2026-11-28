@@ -507,6 +507,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public void onGiftClick(Gift gift) {
-        Browser.openUrl(getContext(), "https://flashgram.net/nft/" + gift.slug);
+        Browser.openUrl(getContext(), "https://" + org.telegram.messenger.MessagesController.getInstance(currentAccount).linkPrefix + "/nft/" + gift.slug);
     }
 }
