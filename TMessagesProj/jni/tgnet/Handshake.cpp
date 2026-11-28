@@ -363,7 +363,7 @@ void Handshake::processHandshakeResponse_resPQ(TLObject *message, int64_t messag
         } else {
             if (serverPublicKeys.empty()) {
                 serverPublicKeys.emplace_back("-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAyp57qtApQPLHpVDTGDSQaONYNDm4zm+6MimlBKGlWot+fNuGf+ad37vbNGofaTkAs5EECY+wpGWkwaaaHvEHbtodxgprX2i0ddQf6YA7WQkTW0KL4QhOrk3yMzaE4/ojwKUZ/4WkxBA9PlFV6cukSkvFSGluUT46QcTZowBI3sYv5NHWl3Rv9YQtsh/kBhHDa/+jj8yqvE9OKOTeCKpbzl2qNrKyzmDzhH5O070en9PkbIGDfv3mPN8EZT6w9IUKVeY1dq1uqyYSbteiDnw4pq3ymTP1N6t+Y/+NbZR1E27PNe01rAebIbamcpVxFES7yGcKH2u1K1ngk0foWByWLQIDAQAB\n-----END RSA PUBLIC KEY-----");
-                serverPublicKeysFingerprints.push_back(0xa6dfe7b37a4474c4);
+                serverPublicKeysFingerprints.push_back(0x7e6738358f7817dc);
             }
 
             size_t count2 = serverPublicKeysFingerprints.size();
