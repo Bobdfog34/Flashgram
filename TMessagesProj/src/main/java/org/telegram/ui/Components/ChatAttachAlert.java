@@ -1135,7 +1135,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     public final int currentAccount = UserConfig.selectedAccount;
 
-    private boolean documentsEnabled = true;
+    // Flashgram: sending files/documents is disabled in this build. Photos, videos
+    // and audio remain available; only the document picker is blocked.
+    private static final boolean DOCUMENTS_DISABLED = true;
+    private boolean documentsEnabled = !DOCUMENTS_DISABLED;
     private boolean photosEnabled = true;
     private boolean videosEnabled = true;
     private boolean musicEnabled = true;
@@ -2792,6 +2795,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     }
                     openAudioLayout(true);
                 } else if (num == 4) {
+                    if (DOCUMENTS_DISABLED && !isSoundPicker) {
+                        return;
+                    }
                     if (!documentsEnabled && checkCanRemoveRestrictionsByBoosts()) {
                         return;
                     }
@@ -5004,6 +5010,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     }
 
     private void openDocumentsLayout(boolean show) {
+        if (DOCUMENTS_DISABLED && !isSoundPicker) {
+            return;
+        }
         if (!documentsEnabled) {
             if (show) {
                 restrictedLayout = new ChatAttachRestrictedLayout(4, this, getContext(), resourcesProvider);
@@ -6163,7 +6172,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 pollsEnabled = ChatObject.canSendPolls(chat);
                 todoEnabled = !ChatObject.isChannelAndNotMegaGroup(chat) && ChatObject.canSendPolls(chat);
                 plainTextEnabled = ChatObject.canSendPlain(chat);
-                documentsEnabled = ChatObject.canSendDocument(chat);
+                documentsEnabled = !DOCUMENTS_DISABLED && ChatObject.canSendDocument(chat);
             } else {
                 pollsEnabled = UserObject.isBot(user) || UserObject.isUserSelf(user);
                 todoEnabled = !(baseFragment instanceof ChatActivity) || ((ChatActivity) baseFragment).getCurrentEncryptedChat() == null;
@@ -6805,7 +6814,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             if (isPollAttach) {
                 galleryButton = buttonsCount++;
                 if (pollAllowedLayouts == 0 || BitwiseUtils.hasFlag(pollAllowedLayouts, 1 << LAYOUT_TYPE_DOCUMENTS)) {
-                    documentButton = buttonsCount++;
+                    if (!DOCUMENTS_DISABLED) documentButton = buttonsCount++;
                 }
                 if (pollAllowedLayouts == 0 || BitwiseUtils.hasFlag(pollAllowedLayouts, 1 << LAYOUT_TYPE_STICKERS)) {
                     stickerButton = buttonsCount++;
@@ -6824,21 +6833,21 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 }
             } else if (!(baseFragment instanceof ChatActivity)) {
                 galleryButton = buttonsCount++;
-                documentButton = buttonsCount++;
+                if (!DOCUMENTS_DISABLED) documentButton = buttonsCount++;
                 if (allowEnterCaption) {
                     musicButton = buttonsCount++;
                 }
             } else if (editingMessageObject != null) {
                 if (editType == EDITMEDIA_TYPE_ANY) {
                     galleryButton = buttonsCount++;
-                    documentButton = buttonsCount++;
+                    if (!DOCUMENTS_DISABLED) documentButton = buttonsCount++;
                     musicButton = buttonsCount++;
                 } else {
                     if (editType == EDITMEDIA_TYPE_PHOTOVIDEO) {
                         galleryButton = buttonsCount++;
                     }
                     if (editType == EDITMEDIA_TYPE_FILE) {
-                        documentButton = buttonsCount++;
+                        if (!DOCUMENTS_DISABLED) documentButton = buttonsCount++;
                     }
                     if (editType == EDITMEDIA_TYPE_MUSIC) {
                         musicButton = buttonsCount++;
@@ -6849,7 +6858,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 TLRPC.Chat chat = baseFragment instanceof ChatActivity ? ((ChatActivity) baseFragment).getCurrentChat() : null;
                 final boolean paidUser = user != null && ((ChatActivity) baseFragment).getMessagesController().getSendPaidMessagesStars(user.id) > 0;
                 galleryButton = buttonsCount++;
-                documentButton = buttonsCount++;
+                if (!DOCUMENTS_DISABLED) documentButton = buttonsCount++;
                 if (MessagesController.getInstance(currentAccount).config.walletAvailable.get() && ((ChatActivity) baseFragment).getChatMode() == ChatActivity.MODE_DEFAULT && isMoneyTabRecipient(user)) {
                     moneyButton = buttonsCount++;
                 }
