@@ -1678,8 +1678,10 @@ public class Theme {
             }
             if ("Dark Blue".equals(name) || "Night".equals(name)) {
                 isDark = DARK;
-            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
+            } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name) || "Flashgram iOS".equals(name)) {
                 isDark = LIGHT;
+            } else if ("Flashgram iOS Dark".equals(name)) {
+                isDark = DARK;
             }
             if (isDark == UNKNOWN) {
                 String[] wallpaperLink = new String[1];
