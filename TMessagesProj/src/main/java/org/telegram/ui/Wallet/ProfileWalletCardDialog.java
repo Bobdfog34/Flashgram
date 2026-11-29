@@ -43,7 +43,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.ProfileBalanceView;
+import org.telegram.ui.Components.ProfileMusicView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.ScrimOptions;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -62,7 +62,7 @@ import java.math.BigDecimal;
 /** A read-only view of the card published on a user's profile. */
 public class ProfileWalletCardDialog extends Dialog {
     private final BaseFragment fragment;
-    private final ProfileBalanceView anchor;
+    private final ProfileMusicView anchor;
     private final TL_wallet.card profileCard;
     private final boolean showSendMoney;
     private final boolean showHowItWorks;
@@ -92,7 +92,7 @@ public class ProfileWalletCardDialog extends Dialog {
     private Runnable afterDismiss;
     private final int[] rootLocation = new int[2];
 
-    public ProfileWalletCardDialog(BaseFragment fragment, ProfileBalanceView anchor,
+    public ProfileWalletCardDialog(BaseFragment fragment, ProfileMusicView anchor,
                                   TLRPC.User user, TL_wallet.card profileCard) {
         super(fragment.getParentActivity(), R.style.TransparentDialog);
         this.fragment = fragment;

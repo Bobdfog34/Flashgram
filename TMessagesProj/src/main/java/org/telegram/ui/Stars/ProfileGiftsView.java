@@ -13,8 +13,10 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.text.TextUtils;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Toast;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
@@ -34,6 +36,7 @@ import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.ButtonBounce;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.ProfileActivity;
+import org.telegram.ui.Stars.StarGiftSheet;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -423,79 +426,108 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
-            final float enter = gift.animatedFloat.set(1.0f);
-            float scale = lerp(0.5f, 1.0f, enter);
-            final float alpha = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * (closedAlpha);
-
-            float gx, gy;
-            float delayValue;
-
-            switch (gift.position) {
-                case 0: // left
-                    gx = acx / 2f - (dp(20) * expandScale);
-                    gy = acy - dp(13);
-                    delayValue = 1.6f;
-                    break;
-                case 1: // top left
-                    gx = acx * 2f / 3f - (dp(6) * expandScale);
-                    gy = ay - dp(4);
-                    delayValue = 0;
-                    break;
-                case 2: // bottom left
-                    gx = acx * 2f / 3f - (dp(12) * expandScale);
-                    gy = ay + ah - dp(16);
-                    delayValue = 0.9f;
-                    break;
-                case 3: // right
-                    gx = acx * 1.5f + (dp(20) * expandScale);
-                    gy = acy - dp(13);
-                    delayValue = 1.6f;
-                    break;
-                case 4: // top right
-                    gx = acx * 4f / 3f + (dp(12) * expandScale);
-                    gy = ay - dp(4);
-                    delayValue = 0.9f;
-                    break;
-                default: // bottom right
-                    gx = acx * 4f / 3f + (dp(12) * expandScale);
-                    gy = ay + ah - dp(16);
-                    delayValue = 0;
-                    break;
-            }
-
-            final float collapseProgressWithEnter;
-            if (isOpening || enter >= 1f) {
-                collapseProgressWithEnter = collapseProgress;
-            } else {
-                collapseProgressWithEnter = Math.min(enter, collapseProgress);
-            }
-
-            final float delayFraction = 0.2f;
-            final float maxDelayFraction = 1.6f * delayFraction;
-            final float intervalFraction = 1f - maxDelayFraction;
-
-            float delay = delayValue * delayFraction;
-            float collapse = collapseProgressWithEnter >= 1f - delay ? 1f
-                    : Utilities.clamp01((collapseProgressWithEnter - maxDelayFraction + delay) / intervalFraction);
-            if (collapse < 1f) {
-                gx = AndroidUtilities.lerp(realCX, gx, giftCollapseXInterpolator.getInterpolation(collapse));
-                gy = AndroidUtilities.lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
-                scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
-            }
-
-            final float floatPhase = now / 760f + gift.position * 1.7f;
-            final float orbitPhase = now / 5200f * (float) (Math.PI * 2) + gift.position * ((float) (Math.PI * 2) / Math.max(1, maxCount));
-            gx += (float) Math.sin(floatPhase) * dp(3) + (float) Math.cos(orbitPhase) * dp(2.5f);
-            gy += (float) Math.cos(floatPhase * 0.83f) * dp(5) + (float) Math.sin(orbitPhase) * dp(2.5f);
-            final float rotate = (float) Math.sin(floatPhase * 0.61f) * 8f;
-
-            gift.draw(canvas, gx, gy, scale, rotate, alpha, 1f);
+            final float[] p = giftPosition(gift, ax, ay, aw, ah, acx, acy, realCX, realCY, expandScale, closedAlpha, now);
+            gift.draw(canvas, p[0], p[1], p[2], p[4], p[3], 1f);
         }
 
         canvas.restore();
     }
 
+    /** Returns {x, y, scale, alpha, rotation} for a gift at the current animation state. */
+    private float[] giftPosition(Gift gift, float ax, float ay, float aw, float ah, float acx, float acy,
+                                 float realCX, float realCY, float expandScale, float closedAlpha, long now) {
+        final float enter = gift.animatedFloat == null ? 1f : gift.animatedFloat.set(1.0f);
+        float scale = lerp(0.5f, 1.0f, enter);
+        final float alpha = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha;
+
+        float gx, gy;
+        float delayValue;
+        switch (gift.position) {
+            case 0: // left
+                gx = acx / 2f - (dp(20) * expandScale);
+                gy = acy - dp(13);
+                delayValue = 1.6f;
+                break;
+            case 1: // top left
+                gx = acx * 2f / 3f - (dp(6) * expandScale);
+                gy = ay - dp(4);
+                delayValue = 0;
+                break;
+            case 2: // bottom left
+                gx = acx * 2f / 3f - (dp(12) * expandScale);
+                gy = ay + ah - dp(16);
+                delayValue = 0.9f;
+                break;
+            case 3: // right
+                gx = acx * 1.5f + (dp(20) * expandScale);
+                gy = acy - dp(13);
+                delayValue = 1.6f;
+                break;
+            case 4: // top right
+                gx = acx * 4f / 3f + (dp(12) * expandScale);
+                gy = ay - dp(4);
+                delayValue = 0.9f;
+                break;
+            default: // bottom right
+                gx = acx * 4f / 3f + (dp(12) * expandScale);
+                gy = ay + ah - dp(16);
+                delayValue = 0;
+                break;
+        }
+
+        final float collapseProgressWithEnter = isOpening || enter >= 1f
+                ? collapseProgress
+                : Math.min(enter, collapseProgress);
+        final float delayFraction = 0.2f;
+        final float maxDelayFraction = 1.6f * delayFraction;
+        final float intervalFraction = 1f - maxDelayFraction;
+        final float delay = delayValue * delayFraction;
+        final float collapse = collapseProgressWithEnter >= 1f - delay ? 1f
+                : Utilities.clamp01((collapseProgressWithEnter - maxDelayFraction + delay) / intervalFraction);
+        if (collapse < 1f) {
+            gx = AndroidUtilities.lerp(realCX, gx, giftCollapseXInterpolator.getInterpolation(collapse));
+            gy = AndroidUtilities.lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
+            scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
+        }
+
+        final float floatPhase = now / 760f + gift.position * 1.7f;
+        final float orbitPhase = now / 5200f * (float) (Math.PI * 2) + gift.position * ((float) (Math.PI * 2) / Math.max(1, maxCount));
+        gx += (float) Math.sin(floatPhase) * dp(3) + (float) Math.cos(orbitPhase) * dp(2.5f);
+        gy += (float) Math.cos(floatPhase * 0.83f) * dp(5) + (float) Math.sin(orbitPhase) * dp(2.5f);
+        final float rotate = (float) Math.sin(floatPhase * 0.61f) * 8f;
+        return new float[]{gx, gy, scale, alpha, rotate};
+    }
+
+    /** Recalculate clickable bounds even if the last frame was skipped. */
+    private void updateBoundsForHit() {
+        if (gifts.isEmpty()) return;
+        final float realX = avatarContainer.getX();
+        final float realY = avatarContainer.getY();
+        final float realW = avatarContainer.getWidth() * avatarContainer.getScaleX();
+        final float realH = avatarContainer.getHeight() * avatarContainer.getScaleY();
+        final float sz = dpf2(96);
+        final float ax = Math.min(realX, (getWidth() - sz) / 2f);
+        final float ay = Math.max(realY, (maxExpandY - sz) / 2f);
+        final float aw = Math.max(realW, sz);
+        final float ah = Math.max(realH, sz);
+        final float acx = ax + aw / 2f;
+        final float acy = ay + ah / 2f;
+        final float realCX = realX + realW / 2f;
+        final float realCY = realY + realH / 2f;
+        final float expandScale = expandY / Math.max(1f, maxExpandY);
+        final float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+        final long now = System.currentTimeMillis();
+        final float gsz = dp(45);
+        for (int i = 0; i < gifts.size(); ++i) {
+            final Gift gift = gifts.get(i);
+            final float[] p = giftPosition(gift, ax, ay, aw, ah, acx, acy, realCX, realCY, expandScale, closedAlpha, now);
+            if (p[3] <= 0) continue;
+            gift.bounds.set(p[0] - gsz / 2f, p[1] - gsz / 2f, p[0] + gsz / 2f, p[1] + gsz / 2f);
+        }
+    }
+
     public Gift getGiftUnder(float x, float y) {
+        updateBoundsForHit();
         for (int i = 0; i < gifts.size(); ++i) {
             if (gifts.get(i).bounds.contains(x, y))
                 return gifts.get(i);
@@ -535,6 +567,33 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public void onGiftClick(Gift gift) {
-        Browser.openUrl(getContext(), "https://" + org.telegram.messenger.MessagesController.getInstance(currentAccount).linkPrefix + "/nft/" + gift.slug);
+        try {
+            if (list != null && gift.id != 0) {
+                TL_stars.SavedStarGift saved = null;
+                for (int i = 0; i < list.gifts.size(); ++i) {
+                    final TL_stars.SavedStarGift candidate = list.gifts.get(i);
+                    if (candidate.gift != null && candidate.gift.id == gift.id) {
+                        saved = candidate;
+                        break;
+                    }
+                }
+                if (saved != null) {
+                    new StarGiftSheet(getContext(), currentAccount, dialogId, resourcesProvider)
+                        .set(saved, list)
+                        .show();
+                    return;
+                }
+            }
+            final String prefix = MessagesController.getInstance(currentAccount).linkPrefix;
+            if (!TextUtils.isEmpty(prefix) && !TextUtils.isEmpty(gift.slug)) {
+                String url = prefix.contains("://") ? prefix : "https://" + prefix;
+                if (!url.endsWith("/")) url += "/";
+                Browser.openUrl(getContext(), url + "nft/" + gift.slug);
+                return;
+            }
+            Toast.makeText(getContext(), " NFT пока недоступен", Toast.LENGTH_SHORT).show();
+        } catch (Throwable e) {
+            Toast.makeText(getContext(), " Не удалось открыть NFT", Toast.LENGTH_SHORT).show();
+        }
     }
 }

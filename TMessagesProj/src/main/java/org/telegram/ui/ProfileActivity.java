@@ -271,7 +271,7 @@ import org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet;
 import org.telegram.ui.Components.ProfileGalleryView;
 import org.telegram.ui.Components.ProfileGooeyView;
 import org.telegram.ui.Components.ProfileMusicView;
-import org.telegram.ui.Components.ProfileBalanceView;
+import org.telegram.ui.Components.ProfileBalanceCardsView;
 import org.telegram.ui.Wallet.ProfileWalletCardDialog;
 import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.RLottieImageView;
@@ -403,7 +403,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ProfileActionsView actionsView;
     private MessagesController.SavedMusicList savedMusicList;
     private ProfileMusicView musicView;
-    private ProfileBalanceView balanceView;
+    private ProfileBalanceCardsView balanceView;
     private AnimatedStatusView animatedStatusView;
     private AvatarImageView avatarImage;
     private View avatarOverlay;
@@ -3820,16 +3820,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         if (userId == 0 || imageUpdater == null || myProfile) {
             musicView = new ProfileMusicView(context, resourcesProvider);
-            balanceView = new ProfileBalanceView(context, resourcesProvider);
+            balanceView = new ProfileBalanceCardsView(context, resourcesProvider, currentAccount);
             musicView.setTrailingView(balanceView);
             if (buttonsGlass != null) {
                 musicView.setGlassFactory(buttonsGlass.actionsFactory);
             }
-            balanceView.setOnClickListener(v -> {
-                if (userInfo != null && userInfo.wallet_card != null && getParentActivity() != null) {
-                    showDialog(new ProfileWalletCardDialog(this, balanceView,
-                            getMessagesController().getUser(userId), userInfo.wallet_card));
+            balanceView.setOnGramClick(() -> {
+                if (getParentActivity() == null || userInfo == null || userInfo.wallet_card == null) {
+                    return;
                 }
+                showDialog(new ProfileWalletCardDialog(this, balanceView,
+                        getMessagesController().getUser(userId), userInfo.wallet_card));
+            });
+            balanceView.setOnStarsClick(() -> {
+                if (getParentActivity() == null) {
+                    return;
+                }
+                new StarsIntroActivity.StarsOptionsSheet(getContext(), resourcesProvider).show();
             });
             musicView.setColor(peerColor);
             if (userInfo != null && userInfo.saved_music != null) {
@@ -5625,7 +5632,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
-        avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        avatarContainer2.addView(giftsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         updateProfileData(true);
 
         writeButton = new RLottieImageView(context);
@@ -10920,7 +10927,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
-        hasBalance = userId != 0 && (imageUpdater == null || myProfile);
+        hasBalance = userId != 0 && userId == getUserConfig().getClientUserId();
 
         unblockRow = -1;
         joinRow = -1;
@@ -11419,7 +11426,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             musicView.setVisibility(hasMusic ? View.VISIBLE : View.GONE);
             if (hasBalance) {
-                balanceView.setBalance(userInfo != null && userInfo.wallet_card != null ? userInfo.wallet_card.balance : 0);
+                if (userInfo == null) {
+                    userInfo = new TLRPC.UserFull();
+                }
+                if (userInfo.wallet_card == null) {
+                    userInfo.wallet_card = new TL_wallet.card();
+                    userInfo.wallet_card.balance = 0;
+                }
+                balanceView.setBalances(userInfo.wallet_card.balance, StarsController.getInstance(currentAccount).getBalance(false));
             }
             balanceView.setVisibility(hasBalance ? View.VISIBLE : View.GONE);
             musicView.invalidate();

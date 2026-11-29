@@ -253,6 +253,10 @@ public class ProfileMusicView extends View {
         invalidate();
     }
 
+    /** Used by profile-card dialogs; default pills do not animate their content. */
+    public void setEjectProgress(float progress) {
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         final float alpha = Utilities.clamp01((currentHeight) / dp(21));
