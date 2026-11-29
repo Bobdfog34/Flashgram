@@ -65,8 +65,10 @@ import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.LocationController;
+import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -129,6 +131,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
     public @interface Style {}
 
     private final CapsuleBlobDrawable capsuleBlobDrawable = new CapsuleBlobDrawable();
+    private BackupImageView coverImageView;
     private ImageView playButton;
     private PlayPauseDrawable playPauseDrawable;
     private AudioPlayerAlert.ClippingTextViewSwitcher titleTextView;
@@ -404,6 +407,11 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         notifyText.setTextSize(dp(14));
         notifyText.setTypeface(AndroidUtilities.bold());
         addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
+
+        coverImageView = new BackupImageView(context);
+        coverImageView.setRoundRadius(dp(6));
+        coverImageView.setVisibility(GONE);
+        addView(coverImageView, 1, LayoutHelper.createFrame(28, 28, Gravity.TOP | Gravity.LEFT, 4, 4, 0, 0));
 
         selector = new View(context);
         frameLayout.addView(selector, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -1195,6 +1203,9 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             }
         }
         currentStyle = style;
+        if (coverImageView != null && style != STYLE_AUDIO_PLAYER) {
+            coverImageView.setVisibility(GONE);
+        }
         frameLayout.setWillNotDraw(currentStyle != STYLE_INACTIVE_GROUP_CALL);
         if (style != STYLE_INACTIVE_GROUP_CALL) {
             notifyButtonEnabled = false;
@@ -1293,8 +1304,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 titleTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP, 35 + 16, 0, (isSideMenued ? 64 : 0) + 36, 0));
                 closeButton.setVisibility(GONE);
             } else if (style == STYLE_AUDIO_PLAYER) {
-                playButton.setLayoutParams(LayoutHelper.createFrame(36, 36, Gravity.TOP | Gravity.LEFT, 3, 0, 0, 0));
-                titleTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP, 37, 0, (isSideMenued ? 64 : 0) + 36, 0));
+                applyAudioPlayerLayout(coverImageView != null && coverImageView.getVisibility() == VISIBLE);
                 createPlaybackSpeedButton();
                 if (playbackSpeedButton != null) {
                     playbackSpeedButton.setVisibility(VISIBLE);
@@ -1842,6 +1852,60 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         titleTextView.setText(stringBuilder, false);
     }
 
+    private void applyAudioPlayerLayout(boolean hasCover) {
+        if (coverImageView != null) {
+            coverImageView.setVisibility(hasCover && currentStyle == STYLE_AUDIO_PLAYER ? VISIBLE : GONE);
+        }
+        if (hasCover) {
+            playButton.setLayoutParams(LayoutHelper.createFrame(36, 36, Gravity.TOP | Gravity.LEFT, 36, 0, 0, 0));
+            titleTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP, 76, 0, (isSideMenued ? 64 : 0) + 36, 0));
+        } else {
+            playButton.setLayoutParams(LayoutHelper.createFrame(36, 36, Gravity.TOP | Gravity.LEFT, 3, 0, 0, 0));
+            titleTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP, 37, 0, (isSideMenued ? 64 : 0) + 36, 0));
+        }
+    }
+
+    private void updateAudioCover(MessageObject messageObject) {
+        if (coverImageView == null) {
+            return;
+        }
+        boolean show = false;
+        if (messageObject != null && !messageObject.isVoice() && !messageObject.isRoundVideo()) {
+            AudioInfo audioInfo = MediaController.getInstance().getAudioInfo();
+            if (audioInfo != null && audioInfo.getCover() != null) {
+                coverImageView.setImageBitmap(audioInfo.getCover());
+                show = true;
+            } else {
+                String url = messageObject.getArtworkUrl(false);
+                ImageLocation thumb = getArtworkThumb(messageObject.getDocument());
+                if (!TextUtils.isEmpty(url)) {
+                    coverImageView.setImage(ImageLocation.getForPath(url), null, thumb, null, null, 0, 1, messageObject);
+                    show = true;
+                } else if (thumb != null) {
+                    coverImageView.setImage(null, null, thumb, null, null, 0, 1, messageObject);
+                    show = true;
+                } else {
+                    coverImageView.setImageDrawable(null);
+                }
+            }
+        } else {
+            coverImageView.setImageDrawable(null);
+        }
+        if (currentStyle == STYLE_AUDIO_PLAYER) {
+            applyAudioPlayerLayout(show);
+        } else {
+            coverImageView.setVisibility(GONE);
+        }
+    }
+
+    private static ImageLocation getArtworkThumb(TLRPC.Document document) {
+        TLRPC.PhotoSize thumb = document != null ? FileLoader.getClosestPhotoSizeWithSize(document.thumbs, 360) : null;
+        if (!(thumb instanceof TLRPC.TL_photoSize) && !(thumb instanceof TLRPC.TL_photoSizeProgressive)) {
+            thumb = null;
+        }
+        return thumb != null ? ImageLocation.getForDocument(thumb, document) : null;
+    }
+
     private void checkPlayer(boolean create) {
         if (visible && (currentStyle == STYLE_CONNECTING_GROUP_CALL || currentStyle == STYLE_ACTIVE_GROUP_CALL || (currentStyle == STYLE_INACTIVE_GROUP_CALL || currentStyle == STYLE_IMPORTING_MESSAGES) && !isPlayingVoice())) {
             return;
@@ -1985,6 +2049,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             }
             if (lastMessageObject != messageObject || prevStyle != STYLE_AUDIO_PLAYER) {
                 lastMessageObject = messageObject;
+                updateAudioCover(messageObject);
                 SpannableStringBuilder stringBuilder;
                 if (lastMessageObject.isVoice() || lastMessageObject.isRoundVideo()) {
                     isMusic = false;

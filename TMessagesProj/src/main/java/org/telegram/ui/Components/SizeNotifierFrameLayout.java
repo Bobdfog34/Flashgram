@@ -57,6 +57,7 @@ import org.telegram.ui.ChatBackgroundDrawable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.lang.ref.WeakReference;
 
 public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colorable {
 
@@ -91,6 +92,19 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     SnowflakesEffect snowflakesEffect;
     public View backgroundView;
     boolean attached;
+
+    private static final ArrayList<WeakReference<SizeNotifierFrameLayout>> snowLayouts = new ArrayList<>();
+
+    public static void invalidateSnow() {
+        for (int i = snowLayouts.size() - 1; i >= 0; i--) {
+            SizeNotifierFrameLayout layout = snowLayouts.get(i).get();
+            if (layout == null) {
+                snowLayouts.remove(i);
+            } else if (layout.backgroundView != null) {
+                layout.backgroundView.invalidate();
+            }
+        }
+    }
 
 
     //blur variables
@@ -558,7 +572,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
     private void checkSnowflake(Canvas canvas) {
-        if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+        if (backgroundView != null && SharedConfig.flashgramSnowEnabled() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             if (snowflakesEffect == null) {
                 snowflakesEffect = new SnowflakesEffect(1);
                 snowflakesEffect.setForcedColor(0xFFFFFFFF);
@@ -844,6 +858,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         attached = true;
+        snowLayouts.add(new WeakReference<>(this));
         if (needBlur && !blurIsRunning) {
             blurIsRunning = true;
             invalidateBlur = true;
@@ -866,6 +881,11 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attached = false;
+        for (int i = snowLayouts.size() - 1; i >= 0; i--) {
+            if (snowLayouts.get(i).get() == this) {
+                snowLayouts.remove(i);
+            }
+        }
         blurPaintTop.setShader(null);
         blurPaintTop2.setShader(null);
         blurPaintBottom.setShader(null);

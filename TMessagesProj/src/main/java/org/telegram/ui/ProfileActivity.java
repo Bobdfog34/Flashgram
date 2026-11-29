@@ -11427,7 +11427,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             musicView.setVisibility(hasMusic ? View.VISIBLE : View.GONE);
             if (hasBalance) {
                 if (userInfo == null) {
-                    userInfo = new TLRPC.UserFull();
+                    userInfo = new TLRPC.TL_userFull();
                 }
                 if (userInfo.wallet_card == null) {
                     userInfo.wallet_card = new TL_wallet.card();

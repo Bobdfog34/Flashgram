@@ -164,6 +164,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     @Keep
     private int raiseToListenRow;
     private int nextMediaTapRow;
+    private int snowRow;
     private int sendByEnterRow;
     private int saveToGalleryOption1Row;
     private int saveToGalleryOption2Row;
@@ -695,6 +696,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         raiseToSpeakRow = -1;
         raiseToListenRow = -1;
         nextMediaTapRow = -1;
+        snowRow = -1;
         sendByEnterRow = -1;
         saveToGalleryOption1Row = -1;
         saveToGalleryOption2Row = -1;
@@ -777,6 +779,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             chatListHeaderRow = rowCount++;
             chatListRow = rowCount++;
             chatListInfoRow = rowCount++;
+            snowRow = rowCount++;
 
             appIconHeaderRow = rowCount++;
             appIconSelectorRow = rowCount++;
@@ -1486,6 +1489,13 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(SharedConfig.chatBlurEnabled());
                 }
+            } else if (position == snowRow) {
+                boolean checked = view instanceof TextCheckCell && ((TextCheckCell) view).isChecked();
+                SharedConfig.setFlashgramSnow(!checked);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(!checked);
+                }
+                org.telegram.ui.Components.SizeNotifierFrameLayout.invalidateSnow();
             } else if (position == nightThemeRow) {
                 if (LocaleController.isRTL && x <= dp(76) || !LocaleController.isRTL && x >= view.getMeasuredWidth() - dp(76)) {
                     NotificationsCheckCell checkCell = (NotificationsCheckCell) view;
@@ -2730,6 +2740,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         textCheckCell.setTextAndValueAndCheck(getString(R.string.ShowSensitiveContent), getString(R.string.ShowSensitiveContentInfo), getMessagesController().showSensitiveContent(), true, true);
                     } else if (position == chatBlurRow) {
                         textCheckCell.setTextAndCheck(getString("BlurInChat", R.string.BlurInChat), SharedConfig.chatBlurEnabled(), true);
+                    } else if (position == snowRow) {
+                        textCheckCell.setTextAndCheck(getString("FlashgramSnow", R.string.FlashgramSnow), SharedConfig.flashgramSnowEnabled(), true);
                     }
                     break;
                 }
@@ -2863,7 +2875,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_BRIGHTNESS;
             } else if (position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||
-                    position == directShareRow || position == chatBlurRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow) {
+                    position == directShareRow || position == chatBlurRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == snowRow || position == sensitiveContentRow) {
                 return TYPE_TEXT_CHECK;
             } else if (position == textSizeRow) {
                 return TYPE_TEXT_SIZE;

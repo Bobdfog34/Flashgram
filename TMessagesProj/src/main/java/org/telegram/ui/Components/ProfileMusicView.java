@@ -28,13 +28,18 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.ImageLocation;
+import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -47,6 +52,8 @@ public class ProfileMusicView extends View {
     private final PorterDuffColorFilter filterColorBlack = new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN);
 
     private Text author, title;
+    private final ImageReceiver artwork = new ImageReceiver(this);
+    private boolean hasArtwork;
     private ProfileMusicView trailingView;
     private ProfileMusicView leadingView;
 
@@ -81,6 +88,7 @@ public class ProfileMusicView extends View {
         super(context);
         this.resourcesProvider = resourcesProvider;
 
+        artwork.setRoundRadius(dp(4));
         icon = context.getResources().getDrawable(R.drawable.files_music).mutate();
 
         arrowPaint.setStyle(Paint.Style.STROKE);
@@ -92,6 +100,18 @@ public class ProfileMusicView extends View {
 
         setColor(null);
         setText("Author", " - Title");
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        artwork.onAttachedToWindow();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        artwork.onDetachedFromWindow();
     }
 
     @Override
@@ -160,6 +180,7 @@ public class ProfileMusicView extends View {
 
 
     public void setMusicDocument(TLRPC.Document document) {
+        updateArtwork(document);
         CharSequence author = getAuthor(document);
         CharSequence title = getTitle(document);
         if (TextUtils.isEmpty(author)) {
@@ -175,6 +196,39 @@ public class ProfileMusicView extends View {
             title = "";
         }
         setText(author, title);
+    }
+
+    private void updateArtwork(TLRPC.Document document) {
+        AudioInfo audioInfo = MediaController.getInstance().getAudioInfo();
+        MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
+        TLRPC.Document playingDocument = playing != null ? playing.getDocument() : null;
+        if (audioInfo != null && audioInfo.getCover() != null && document != null && playingDocument != null && document.id == playingDocument.id) {
+            artwork.setImageBitmap(audioInfo.getCover());
+            hasArtwork = true;
+            invalidate();
+            return;
+        }
+        String url = MessageObject.getArtworkUrl(document, false);
+        ImageLocation thumb = getArtworkThumb(document);
+        if (!TextUtils.isEmpty(url)) {
+            artwork.setImage(ImageLocation.getForPath(url), null, thumb, null, (String) null, document, 1);
+            hasArtwork = true;
+        } else if (thumb != null) {
+            artwork.setImage(null, null, thumb, null, (String) null, document, 1);
+            hasArtwork = true;
+        } else {
+            artwork.clearImage();
+            hasArtwork = false;
+        }
+        invalidate();
+    }
+
+    private static ImageLocation getArtworkThumb(TLRPC.Document document) {
+        TLRPC.PhotoSize thumb = document != null ? FileLoader.getClosestPhotoSizeWithSize(document.thumbs, 360) : null;
+        if (!(thumb instanceof TLRPC.TL_photoSize) && !(thumb instanceof TLRPC.TL_photoSizeProgressive)) {
+            thumb = null;
+        }
+        return thumb != null ? ImageLocation.getForDocument(thumb, document) : null;
     }
 
     public static CharSequence getTitle(TLRPC.Document document) {
@@ -278,21 +332,32 @@ public class ProfileMusicView extends View {
         return bounce.isPressed();
     }
 
+    private float artStart() {
+        return hasArtwork ? dp(6) + dp(17) : dp(16.6f);
+    }
+
     protected float getContentWidth(float maxWidth) {
-        final float textWidth = Math.max(0, maxWidth - dp(16) - dp(16.6f) - dp(8));
+        final float start = artStart();
+        final float textWidth = Math.max(0, maxWidth - dp(16) - start - dp(8));
         this.author.ellipsize(textWidth / 2f);
         this.title.ellipsize(Math.max(0, textWidth - this.author.getWidth()));
-        return dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
+        return start + this.author.getWidth() + this.title.getWidth() + dp(8);
     }
 
     protected void drawContent(Canvas canvas, float alpha) {
         final float cy = getHeight() / 2f;
 
-        final int iconSz = dp(13);
-        icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
-        icon.draw(canvas);
-
-        canvas.translate(dp(16.6f), 0);
+        if (hasArtwork && artwork.hasImageLoaded()) {
+            final int artSz = dp(17);
+            artwork.setImageCoords(0, cy - artSz / 2f, artSz, artSz);
+            artwork.setAlpha(alpha);
+            artwork.draw(canvas);
+        } else {
+            final int iconSz = dp(13);
+            icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
+            icon.draw(canvas);
+        }
+        canvas.translate(artStart(), 0);
         this.author.draw(canvas, 0, cy, textColor, alpha);
         canvas.translate(this.author.getWidth(), 0);
         this.title.draw(canvas, 0, cy, textColor, 0.85f * alpha);

@@ -4491,7 +4491,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             LocaleController.formatString(R.string.Gift2ReleasedBy2, "@" + username),
             () -> {
                 dismiss();
-                Browser.openUrl(getContext(), "https://" + MessagesController.getInstance(currentAccount).linkPrefix + "/" + username);
+                MessagesController.getInstance(currentAccount).openByUserName(username, LaunchActivity.getSafeLastFragment(), 2);
             }
         );
     }
@@ -4504,7 +4504,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             return null;
         return replaceSingleTagToLink(LocaleController.formatPluralStringComma("Gift2CollectionNumberBy", num, "@" + username), () -> {
             dismiss();
-            Browser.openUrl(getContext(), "https://" + MessagesController.getInstance(currentAccount).linkPrefix + "/" + username);
+            MessagesController.getInstance(currentAccount).openByUserName(username, LaunchActivity.getSafeLastFragment(), 2);
         });
     }
 
@@ -7991,7 +7991,8 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         final TL_stars.TL_starGiftUnique gift = getUniqueGift();
         if (button.isLoading() || gift == null) return;
 
-        final long to = slugStarGift != null && resale && dialogId != 0 ? dialogId : UserConfig.getInstance(currentAccount).getClientUserId();
+        // Flashgram: bought NFTs always land in Saved Messages, not in the seller's chat.
+        final long to = UserConfig.getInstance(currentAccount).getClientUserId();
         final AmountUtils.Currency currency = gift.resale_ton_only ?
             AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
 

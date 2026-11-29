@@ -4098,6 +4098,33 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
+        // Flashgram iOS-like presets. They are ordinary .attheme files, so the whole UI
+        // picks them up through the standard theme engine without per-screen rewrites.
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Flashgram iOS";
+        themeInfo.assetName = "flashgram_ios.attheme";
+        themeInfo.previewBackgroundColor = 0xfff2f2f7;
+        themeInfo.previewInColor = 0xffe9e9eb;
+        themeInfo.previewOutColor = 0xff007aff;
+        themeInfo.sortIndex = 0;
+        themeInfo.setAccentColorOptions(new int[] { 0xFF007AFF });
+        themes.add(themeInfo);
+        themesDict.put(themeInfo.name, themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Flashgram iOS Dark";
+        themeInfo.assetName = "flashgram_ios_dark.attheme";
+        themeInfo.previewBackgroundColor = 0xff1c1c1e;
+        themeInfo.previewInColor = 0xff2c2c2e;
+        themeInfo.previewOutColor = 0xff0a84ff;
+        themeInfo.sortIndex = 7;
+        themeInfo.setAccentColorOptions(new int[] { 0xFF0A84FF });
+        themes.add(themeInfo);
+        themesDict.put(themeInfo.name, themeInfo);
+
+        defaultTheme = currentDayTheme = themesDict.get("Flashgram iOS");
+        currentNightTheme = themesDict.get("Flashgram iOS Dark");
+
         String themesString = themeConfig.getString("themes2", null);
 
         int remoteVersion = themeConfig.getInt("remote_version", 0);
@@ -4145,6 +4172,13 @@ public class Theme {
 
         ThemeInfo applyingTheme = null;
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        if (!preferences.getBoolean("flashgram_ios_theme_applied", false)) {
+            preferences.edit()
+                .putString("theme", "Flashgram iOS")
+                .putString("nighttheme", "Flashgram iOS Dark")
+                .putBoolean("flashgram_ios_theme_applied", true)
+                .apply();
+        }
         try {
             final ThemeInfo themeDarkBlue = themesDict.get("Dark Blue");
 

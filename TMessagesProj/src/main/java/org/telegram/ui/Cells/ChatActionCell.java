@@ -2467,8 +2467,10 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                     CharSequence releasedBy = null;
                     if (action.gift != null && action.gift.released_by != null) {
                         final String username = DialogObject.getPublicUsername(MessagesController.getInstance(currentAccount).getUserOrChat(DialogObject.getPeerDialogId(action.gift.released_by)));
-                        if (username != null) {
-                            releasedBy = StarGiftSheet.replaceSingleTagToLink(LocaleController.formatString(R.string.Gift2ActionReleasedBy, "@" + username), null);
+                        if (!TextUtils.isEmpty(username)) {
+                            releasedBy = StarGiftSheet.replaceSingleTagToLink(LocaleController.formatString(R.string.Gift2ActionReleasedBy, "@" + username), () -> {
+                                MessagesController.getInstance(currentAccount).openByUserName(username, LaunchActivity.getSafeLastFragment(), 2);
+                            });
                         }
                     }
                     createGiftPremiumLayouts(

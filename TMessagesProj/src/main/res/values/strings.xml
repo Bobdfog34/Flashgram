@@ -11680,4 +11680,5 @@
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
 <string name="EmojiUseDefault">Use system default emoji</string>
+    <string name="FlashgramSnow">Snow in chats</string>
 </resources>
