@@ -540,7 +540,12 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!active) return false;
-        final Gift hit = getGiftUnder(event.getX(), event.getY());
+        final Gift hit;
+        try {
+            hit = getGiftUnder(event.getX(), event.getY());
+        } catch (Throwable e) {
+            return false;
+        }
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             pressedGift = hit;
             if (pressedGift != null) {
@@ -584,8 +589,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                     return;
                 }
             }
-            final String prefix = MessagesController.getInstance(currentAccount).linkPrefix;
-            if (!TextUtils.isEmpty(prefix) && !TextUtils.isEmpty(gift.slug)) {
+            if (!TextUtils.isEmpty(gift.slug)) {
+                String prefix = MessagesController.getInstance(currentAccount).linkPrefix;
+                if (TextUtils.isEmpty(prefix)) prefix = "flashgram.89-169-12.230.nip.io";
                 String url = prefix.contains("://") ? prefix : "https://" + prefix;
                 if (!url.endsWith("/")) url += "/";
                 Browser.openUrl(getContext(), url + "nft/" + gift.slug);
@@ -593,6 +599,12 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             }
             Toast.makeText(getContext(), " NFT пока недоступен", Toast.LENGTH_SHORT).show();
         } catch (Throwable e) {
+            try {
+                if (!TextUtils.isEmpty(gift.slug)) {
+                    Browser.openUrl(getContext(), "http://flashgram.89-169-12.230.nip.io/nft/" + gift.slug);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             Toast.makeText(getContext(), " Не удалось открыть NFT", Toast.LENGTH_SHORT).show();
         }
     }

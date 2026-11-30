@@ -3818,7 +3818,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         };
         sharedMediaLayout.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.MATCH_PARENT));
 //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        if (userId == 0 || imageUpdater == null || myProfile) {
+        // Flashgram: the Gram/Stars pill row is available on every profile.
+        if (true) {
             musicView = new ProfileMusicView(context, resourcesProvider);
             balanceView = new ProfileBalanceCardsView(context, resourcesProvider, currentAccount);
             musicView.setTrailingView(balanceView);
@@ -3826,8 +3827,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 musicView.setGlassFactory(buttonsGlass.actionsFactory);
             }
             balanceView.setOnGramClick(() -> {
-                if (getParentActivity() == null || userInfo == null || userInfo.wallet_card == null) {
+                if (getParentActivity() == null) {
                     return;
+                }
+                if (userInfo == null) {
+                    userInfo = new TLRPC.TL_userFull();
+                }
+                if (userInfo.wallet_card == null) {
+                    userInfo.wallet_card = new TL_wallet.card();
+                    userInfo.wallet_card.balance = 0;
                 }
                 showDialog(new ProfileWalletCardDialog(this, balanceView,
                         getMessagesController().getUser(userId), userInfo.wallet_card));
@@ -10927,7 +10935,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
-        hasBalance = userId != 0 && userId == getUserConfig().getClientUserId();
+        hasBalance = balanceView != null && userId != 0 && !UserObject.isService(userId) && !MessagesController.isSupportUser(userId);
 
         unblockRow = -1;
         joinRow = -1;
