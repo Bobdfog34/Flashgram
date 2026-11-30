@@ -493,6 +493,12 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         cardHolderView.setText(holder);
     }
 
+    public void setGold(boolean gold) {
+        if (cardView instanceof WalletCard2DView) {
+            ((WalletCard2DView) cardView).setGold(gold);
+        }
+    }
+
     public void setCardNumber(String formattedNumber) {
         if (formattedNumber == null || formattedNumber.equals(cardNumber)) {
             return;
@@ -716,6 +722,32 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         if (!TextUtils.isEmpty(currency)) {
             usdBalanceView.setText(currency, false);
         }
+    }
+
+    private boolean starsMode;
+    public void setStarsMode(boolean starsMode) {
+        this.starsMode = starsMode;
+        setGold(starsMode);
+    }
+
+    public void setStarsBalance(long stars) {
+        final SpannableStringBuilder text = new SpannableStringBuilder();
+        final SpannableString icon = new SpannableString("STAR");
+        icon.setSpan(createBalanceDiamondSpan(), 0, icon.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append(icon).append(" ");
+        text.append(formatBalance(stars));
+        text.append(" ");
+        final int labelStart = text.length();
+        text.append("STARS");
+        text.setSpan(new android.text.style.CharacterStyle() {
+            @Override public void updateDrawState(android.text.TextPaint paint) {
+                paint.setColor(stickerStyle == null ? 0xFFFFE1A0 : WalletGiftPalette.tint(0xFFFFE1A0, stickerStyle));
+            }
+        }, labelStart, text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        balanceView.setText(text);
+        usdBalanceView.setText("");
     }
 
     private void setWalletBalance(GramWallet wallet, long nanotons) {

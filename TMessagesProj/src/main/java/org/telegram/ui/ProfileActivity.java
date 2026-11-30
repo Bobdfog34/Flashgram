@@ -3844,7 +3844,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (getParentActivity() == null) {
                     return;
                 }
-                new StarsIntroActivity.StarsOptionsSheet(getContext(), resourcesProvider).show();
+                showDialog(new ProfileWalletCardDialog(this, balanceView,
+                        getMessagesController().getUser(userId), null, true));
             });
             musicView.setColor(peerColor);
             if (userInfo != null && userInfo.saved_music != null) {

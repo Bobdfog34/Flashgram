@@ -63,6 +63,7 @@ final class WalletCard2DMaterial {
     private final int[][] faceColors = new int[2][];
     private final PorterDuffColorFilter[][] faceFilters = new PorterDuffColorFilter[2][8];
     private static final int[] STOCK_FACE_COLORS = {0xff006edb,0xff0072df,0xff0076e3,0xff007ae6,0xff007ee8,0xff0081ed,0xff0084f1,0xff0087f4,0xff008af5};
+    private static final int[] GOLD_FACE_COLORS = {0xffE8A317,0xffEEB12B,0xffF2BC3F,0xffF5C452,0xffF8CC66,0xffFAD57B,0xffFCDE93,0xffFDE7AC,0xffFFF0C6};
     private final int[] darks = {0, 0}, lights = {0, 0};
     private final float[][] stars = new float[22][6];
     private final RectF qr;
@@ -77,6 +78,7 @@ final class WalletCard2DMaterial {
     private Shader qrBrush;
     private int iconRes;
     private int rimDark = 0xff2368d5, rimLight = 0xff278ff7;
+    private boolean gold;
     private boolean hasRotation;
     private static final android.util.LruCache<Integer, Bitmap[]> ICON_CACHE = new android.util.LruCache<>(2);
 
@@ -228,9 +230,20 @@ final class WalletCard2DMaterial {
         qrBrushMask.setLocalMatrix(matrix);
     }
 
+    void setGold(boolean gold) {
+        if (this.gold != gold) {
+            this.gold = gold;
+            faceColors[0] = faceColors[1] = null;
+            if (invalidate != null) invalidate.run();
+        }
+    }
+
     void drawSurface(Canvas canvas, float[] style) {
         for (int pass = 0; pass < (style == null ? 1 : 2); pass++) {
             int d = 0xff2368d5, l = 0xff278ff7;
+            if (gold && style == null) {
+                d = 0xffB9821F; l = 0xffF0B93F;
+            }
             if (style != null) {
                 int offset = 10 + pass * 4;
                 if (style.length >= 18 && style[offset] >= 0) {
@@ -244,7 +257,7 @@ final class WalletCard2DMaterial {
             boolean gift = style != null && style.length >= 18 && style[10 + pass * 4] >= 0;
             if (faceColors[pass] == null || darks[pass] != d || lights[pass] != l || surfaceGifts[pass] != gift) {
                 darks[pass] = d; lights[pass] = l; surfaceGifts[pass] = gift;
-                faceColors[pass] = faceStops(d, l, gift);
+                faceColors[pass] = faceStops(d, l, gift, gold);
                 for (int j = 0; j < 8; j++) faceFilters[pass][j] =
                         new PorterDuffColorFilter(faceColors[pass][j + 1], PorterDuff.Mode.SRC_IN);
                 reflectionTints[pass] = materialReflectionTint(d, l);
@@ -345,8 +358,8 @@ final class WalletCard2DMaterial {
     }
 
     /** Nine scalar colors, matching the web mask experiment; no pixel loop or bitmap allocation. */
-    private static int[] faceStops(int dark, int light, boolean gift) {
-        if (!gift) return STOCK_FACE_COLORS;
+    private static int[] faceStops(int dark, int light, boolean gift, boolean gold) {
+        if (!gift) return gold ? GOLD_FACE_COLORS : STOCK_FACE_COLORS;
         float[] darkChannels = new float[3], lightChannels = new float[3];
         for (int k = 0; k < 3; k++) {
             darkChannels[k] = encodeSrgb(linearChannel((dark >> (16 - k * 8)) & 255) * .73f);

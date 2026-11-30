@@ -35,6 +35,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
+import org.telegram.ui.Stars.StarsController;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_wallet;
@@ -64,6 +65,7 @@ public class ProfileWalletCardDialog extends Dialog {
     private final BaseFragment fragment;
     private final ProfileMusicView anchor;
     private final TL_wallet.card profileCard;
+    private final boolean starsMode;
     private final boolean showSendMoney;
     private final boolean showHowItWorks;
     private final boolean isSelf;
@@ -94,10 +96,16 @@ public class ProfileWalletCardDialog extends Dialog {
 
     public ProfileWalletCardDialog(BaseFragment fragment, ProfileMusicView anchor,
                                   TLRPC.User user, TL_wallet.card profileCard) {
+        this(fragment, anchor, user, profileCard, false);
+    }
+
+    public ProfileWalletCardDialog(BaseFragment fragment, ProfileMusicView anchor,
+                                  TLRPC.User user, TL_wallet.card profileCard, boolean starsMode) {
         super(fragment.getParentActivity(), R.style.TransparentDialog);
         this.fragment = fragment;
         this.anchor = anchor;
         this.profileCard = profileCard;
+        this.starsMode = starsMode;
         isSelf = user != null && user.id == UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId();
         showSendMoney = user != null && !isSelf && MessagesController.getInstance(fragment.getCurrentAccount()).config.walletAvailable.get();
         showHowItWorks = user != null && !isSelf && !showSendMoney;
@@ -211,12 +219,21 @@ public class ProfileWalletCardDialog extends Dialog {
 
         card = new WalletCardComponent(getContext());
         card.setDiamondOnCard(true);
-        card.setProfileCard(fragment.getCurrentAccount(), user, profileCard);
+        if (starsMode) {
+            card.setStarsMode(true);
+            card.setCardHolder(UserObject.getUserName(user).toUpperCase(Locale.ROOT));
+            card.setStarsBalance(StarsController.getInstance(fragment.getCurrentAccount()).getBalance(false));
+        } else {
+            card.setProfileCard(fragment.getCurrentAccount(), user, profileCard);
+        }
         card.setCardOnClickListener(v -> {
             if (dismissing) return;
+            if (starsMode) {
+                return;
+            }
             if (isSelf) {
                 WalletActivity.openWalletQRAlert(getContext(), fragment.getCurrentAccount(), fragment.getResourceProvider());
-            } else if (!TextUtils.isEmpty(profileCard.address)) {
+            } else if (profileCard != null && !TextUtils.isEmpty(profileCard.address)) {
                 WalletActivity.openWalletQRAlert(getContext(), fragment.getCurrentAccount(), profileCard.address, false, !showSendMoney ? null : () -> {
                     afterDismiss = () -> fragment.presentFragment(new WalletSendEnterAmount(fragment.getCurrentAccount(), profileCard.address));
                     dismiss();
@@ -279,11 +296,14 @@ public class ProfileWalletCardDialog extends Dialog {
         publicNote.setLineSpacing(dp(18) - publicNote.getPaint().getFontMetricsInt(null), 1f);
         updateNoteColor();
         publicNote.setAlpha(0);
-        if (isSelf) {
+        if (starsMode) {
+            publicNote.setText(LocaleController.formatString(R.string.WalletProfileOwnsGrams, UserObject.getFirstName(user),
+                    StarsController.getInstance(fragment.getCurrentAccount()).getBalance(false) + " STARS"));
+        } else if (isSelf) {
             publicNote.setText(getString(R.string.WalletPublicBalanceNote));
         } else if (user != null) {
             final String name = UserObject.getFirstName(user);
-            final boolean empty = new BigDecimal(GramWallet.formatGramsBalance(profileCard.balance, false)).signum() == 0;
+            final boolean empty = profileCard == null || new BigDecimal(GramWallet.formatGramsBalance(profileCard.balance, false)).signum() == 0;
             final String text = empty ?
                     LocaleController.formatString(R.string.WalletProfileOwnsNoGrams, name) :
                     LocaleController.formatString(R.string.WalletProfileOwnsGrams, name,

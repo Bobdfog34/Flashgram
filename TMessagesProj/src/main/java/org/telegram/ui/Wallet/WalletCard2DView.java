@@ -237,6 +237,7 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
         if (WalletCard2DMaterial.isPrepared(cardIconResId)) {
             material = new WalletCard2DMaterial(context.getApplicationContext(), cardIconResId,
                     qrButtonRightPadding, redrawMaterial);
+            material.setGold(gold);
         } else {
             // Publish the complete material together; never reveal a flat face or missing QR layers.
             projectedCard.setVisibility(INVISIBLE);
@@ -246,6 +247,7 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
                 org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
                     material = ready;
                     material.setIcon(requestedCardIcon);
+                    material.setGold(gold);
                     renderedX = Float.NaN;
                     applyRotation(currentRotationX, currentRotationY);
                     projectedCard.setVisibility(VISIBLE);
@@ -300,6 +302,12 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
 
     public void setCardIcon(int drawableResId) {
         cardSurface.setCardIcon(drawableResId);
+    }
+
+    private boolean gold;
+    public void setGold(boolean gold) {
+        this.gold = gold;
+        if (material != null) material.setGold(gold);
     }
 
     @Override
