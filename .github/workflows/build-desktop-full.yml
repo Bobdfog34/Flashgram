@@ -3,6 +3,7 @@ name: Build Flashgram Desktop (full source)
 on:
   workflow_dispatch:
   push:
+    branches: [main, master]
     paths:
       - '.github/workflows/build-desktop-full.yml'
       - '.github/scripts/patch_tdesktop.py'

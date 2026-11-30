@@ -49,7 +49,7 @@ assert n == 1, "IPv6 loop not found"
 # replacement would be processed by re.sub and turn them into real newlines,
 # breaking the C++ string literal.
 text, n = re.subn(
-    r'const char \*kPublicRSAKeys\[\] = \{.*?\n\};',
+    r'const char \*kPublicRSAKeys\[\] = \{.*?-----END RSA PUBLIC KEY-----"[\t ]*\};',
     lambda _: rsa_block,
     text,
     count=1,
