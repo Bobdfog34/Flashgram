@@ -23,6 +23,7 @@ import android.view.animation.LinearInterpolator;
 import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.Utilities;
@@ -200,7 +201,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             document = gift.getDocument();
             documentId = document == null ? 0 : document.id;
             final TL_stars.starGiftAttributeBackdrop backdrop = findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
-            color = backdrop.center_color | 0xFF000000;
+            color = (backdrop == null ? 0xFF222222 : backdrop.center_color) | 0xFF000000;
             slug = gift.slug;
             initParticles();
         }
@@ -307,10 +308,14 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             for (int i = 0; i < list.gifts.size(); i++) {
                 final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
                 if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
-                    final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
-                    if (!giftIds.contains(gift.id)) {
-                        gifts.add(gift);
-                        giftIds.add(gift.id);
+                    try {
+                        final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
+                        if (!giftIds.contains(gift.id)) {
+                            gifts.add(gift);
+                            giftIds.add(gift.id);
+                        }
+                    } catch (Throwable e) {
+                        FileLog.e(e);
                     }
                 }
             }

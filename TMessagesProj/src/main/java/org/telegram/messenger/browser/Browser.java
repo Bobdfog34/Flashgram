@@ -237,12 +237,19 @@ public class Browser {
     private static final Pattern DIRECT_TELEGRAM_USERNAME = Pattern.compile("(?i)[a-z0-9_]{4,32}");
     private static final Pattern RESERVED_TELEGRAM_PATH = Pattern.compile("(?i)^(\\$|invoice|addstickers|addemoji|bg|login|joinchat|addstyle|oauth|newbot|auction|stargift_auction|stargift_preview|call|confirmphone|setlanguage|addtheme|search|addcontact|addlist|message|stars_topup|folder|m|s|c|a|story|stories|boost|iv|blog|faq|apps|privacy|terms|getpremium|premium|sendgrams|wallet|resolve|privatepost|proxy|passport|share|game|games|stickers|emoji|gift|gifts|star|stars|business|webapp|start|startapp|channel|group|user|chat|bots|contact|topic|discussion|live|videochat|voicechat|livestream)$");
 
+    // Self-hosted server links such as flashgram.89-169-12-230.nip.io (IP-in-DNS) must be
+    // treated as in-client links so a tap opens the chat/group instead of a browser tab.
+    private static final Pattern NIP_IO_IP_HOST = Pattern.compile("^(?:[a-z0-9_-]+\\.)?[0-9]+-[0-9]+-[0-9]+-[0-9]+\\.nip\\.io$");
+
     public static boolean isTelegramLinkHost(String host) {
         if (TextUtils.isEmpty(host)) {
             return false;
         }
         host = host.toLowerCase();
         if ("t.me".equals(host) || "telegram.me".equals(host) || "telegram.dog".equals(host) || "flashgram.net".equals(host)) {
+            return true;
+        }
+        if (NIP_IO_IP_HOST.matcher(host).matches()) {
             return true;
         }
         try {
@@ -262,7 +269,8 @@ public class Browser {
             || host.endsWith(".t.me")
             || host.endsWith(".telegram.me")
             || host.endsWith(".telegram.dog")
-            || host.endsWith(".flashgram.net");
+            || host.endsWith(".flashgram.net")
+            || NIP_IO_IP_HOST.matcher(host).matches();
     }
 
     public static boolean isDirectTelegramUsernameLink(String url) {

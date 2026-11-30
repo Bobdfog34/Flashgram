@@ -37,9 +37,13 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
     private final Text starLabel;
     private final Text gramAmount;
     private final Text starAmount;
+    private final Text starSuffix;
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint starCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint starBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint starGradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint starGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.LinearGradient[] starGradient = new android.graphics.LinearGradient[1];
+    private final RectF starGradientRect = new RectF();
     private final Paint chevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF gramRect = new RectF();
     private final RectF starRect = new RectF();
@@ -55,6 +59,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         starIcon.setColorFilter(new PorterDuffColorFilter(0xFFEFA612, PorterDuff.Mode.SRC_IN));
         gramLabel = new Text("Gram:", 11);
         starLabel = new Text(LocaleController.getString(R.string.StarsBalance) + ":", 11);
+        starSuffix = new Text("STARS", 11);
         gramAmount = new Text("0", 11, AndroidUtilities.bold());
         starAmount = new Text("0", 11, AndroidUtilities.bold());
         starBorderPaint.setStyle(Paint.Style.STROKE);
@@ -99,7 +104,15 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
     }
 
     private float cardWidth(Text label, Text amount) {
-        return label.getWidth() + dp(4 + 13 + 4) + amount.getWidth() + dp(8 + 4.8f + 8);
+        return cardWidth(label, amount, null);
+    }
+
+    private float cardWidth(Text label, Text amount, Text suffix) {
+        float w = label.getWidth() + dp(4 + 13 + 4) + amount.getWidth();
+        if (suffix != null) {
+            w += dp(4) + suffix.getWidth();
+        }
+        return w + dp(8 + 4.8f + 8);
     }
 
     @Override
@@ -111,7 +124,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         starLabel.ellipsize(-1);
         gramAmount.ellipsize(Math.max(0, half - gramLabel.getWidth() - reserved));
         starAmount.ellipsize(Math.max(0, half - starLabel.getWidth() - reserved));
-        return cardWidth(gramLabel, gramAmount) + gap + cardWidth(starLabel, starAmount);
+        return cardWidth(gramLabel, gramAmount) + gap + cardWidth(starLabel, starAmount, starSuffix);
     }
 
     @Override
@@ -122,31 +135,51 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         final float radius = h / 2f;
 
         final float gramWidth = cardWidth(gramLabel, gramAmount);
-        final float starWidth = cardWidth(starLabel, starAmount);
+        final float starWidth = cardWidth(starLabel, starAmount, starSuffix);
         gramRect.set(0, top, gramWidth, top + h);
         starRect.set(gramWidth + dp(6), top, gramWidth + dp(6) + starWidth, top + h);
 
         cardPaint.setColor(textColor == Color.BLACK ? 0x58FFFFFF : 0x48000000);
-        starCardPaint.setColor(textColor == Color.BLACK ? 0x99FFC94D : 0x99EFA612);
         canvas.drawRoundRect(gramRect, radius, radius, cardPaint);
-        canvas.drawRoundRect(starRect, radius, radius, starCardPaint);
-        starBorderPaint.setColor(textColor == Color.BLACK ? 0xFFFFB300 : 0xFFFFD77A);
+
+        final boolean dark = textColor == Color.BLACK;
+        final int goldTop = dark ? 0xFFF6C244 : 0xFFFFE1A0;
+        final int goldBottom = dark ? 0xFFE0952B : 0xFFEBB25A;
+        if (starGradient[0] == null || !starGradientRect.equals(starRect)) {
+            starGradientRect.set(starRect);
+            starGradient[0] = new android.graphics.LinearGradient(
+                    starRect.left, starRect.top, starRect.right, starRect.bottom,
+                    goldTop, goldBottom, android.graphics.Shader.TileMode.CLAMP);
+        }
+        starGradientPaint.setShader(starGradient[0]);
+        canvas.drawRoundRect(starRect, radius, radius, starGradientPaint);
+        starGlowPaint.setColor(0x33FFFFFF);
+        canvas.drawRoundRect(starRect.left, starRect.top, starRect.right, starRect.top + h * 0.5f, radius, radius, starGlowPaint);
+        starBorderPaint.setColor(dark ? 0xFFFFD77A : 0xFFFFF0C8);
         canvas.drawRoundRect(starRect, radius, radius, starBorderPaint);
 
         final int gramColor = textColor;
-        final int starColor = textColor == Color.BLACK ? 0xFF8A5A00 : 0xFFFFD77A;
-        drawCard(canvas, gramRect.left, cy, gramIcon, gramLabel, gramAmount, gramColor, alpha);
-        drawCard(canvas, starRect.left, cy, starIcon, starLabel, starAmount, starColor, alpha);
+        final int starColor = 0xFF6B4300;
+        drawCard(canvas, gramRect.left, cy, gramIcon, gramLabel, gramAmount, null, gramColor, alpha);
+        drawCard(canvas, starRect.left, cy, starIcon, starLabel, starAmount, starSuffix, starColor, alpha);
     }
 
     private void drawCard(Canvas canvas, float left, float cy, Drawable icon, Text label, Text amount, int color, float alpha) {
+        drawCard(canvas, left, cy, icon, label, amount, null, color, alpha);
+    }
+
+    private void drawCard(Canvas canvas, float left, float cy, Drawable icon, Text label, Text amount, Text suffix, int color, float alpha) {
         label.draw(canvas, left + dp(8), cy, Theme.multAlpha(color, 0.82f * alpha), alpha);
         final float iconLeft = left + dp(8) + label.getWidth() + dp(4);
         final int size = dp(13);
         icon.setBounds((int) iconLeft, (int) cy - size / 2, (int) iconLeft + size, (int) cy + size / 2);
         icon.setAlpha((int) (255 * alpha));
         icon.draw(canvas);
-        amount.draw(canvas, iconLeft + size + dp(4), cy, color, alpha);
+        float amountX = iconLeft + size + dp(4);
+        amount.draw(canvas, amountX, cy, color, alpha);
+        if (suffix != null) {
+            suffix.draw(canvas, amountX + amount.getWidth() + dp(4), cy, Theme.multAlpha(color, 0.82f * alpha), alpha);
+        }
         chevronPaint.setColor(Theme.multAlpha(color, 0.85f * alpha));
         final float x = left + cardWidth(label, amount) - dp(8 + 4.8f);
         canvas.drawLine(x, cy - dpf2(3.33f), x + dpf2(3.16f), cy, chevronPaint);
@@ -167,7 +200,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         final float top = cy - h / 2f;
         final float left = pill.left + dp(8);
         final float gramWidth = cardWidth(gramLabel, gramAmount);
-        final float starWidth = cardWidth(starLabel, starAmount);
+        final float starWidth = cardWidth(starLabel, starAmount, starSuffix);
         gramRect.set(left, top, left + gramWidth, top + h);
         starRect.set(gramRect.right + dp(6), top, gramRect.right + dp(6) + starWidth, top + h);
     }

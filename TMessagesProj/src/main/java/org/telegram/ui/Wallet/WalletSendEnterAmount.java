@@ -2048,19 +2048,18 @@ public class WalletSendEnterAmount extends UniversalFragment implements Notifica
                 transaction.gasless = true;
                 transaction.amount = amount;
                 AndroidUtilities.hideKeyboard(amountEdit);
-                WalletActivity.openTransactionSheet(getContext(), getCurrentAccount(), transaction, (comment, comment_encrypted, done) -> {
-                    wallet.send(recipientUser, recipientAddress, amount, comment, comment_encrypted ? getPublicKey() : null, recipientDomain, error2 -> {
-                        if ("PASSCODE_FAILED".equalsIgnoreCase(error2)) return;
-                        done.run(error2);
-                        if (error2 == null) fragmentView.postDelayed(this::returnToWallet, 220);
-                    }, queued -> queuedTransaction = queued);
-                }, (updatedComment, updatedCommentEncrypted) -> {
-                    comment = updatedComment;
-                    comment_encrypted = updatedCommentEncrypted;
-                    commentView.setText(comment);
-                    commentView.setVisibility(TextUtils.isEmpty(comment) ? View.GONE : View.VISIBLE);
-                    updateCenterBottom();
-                }, getPublicKey(), null, getResourceProvider());
+                wallet.send(recipientUser, recipientAddress, amount, sendingComment, sendingCommentPublicKey, recipientDomain, error2 -> {
+                    if ("PASSCODE_FAILED".equalsIgnoreCase(error2)) {
+                        sendButton.setLoading(false);
+                        return;
+                    }
+                    if (error2 != null) {
+                        sendButton.setLoading(false);
+                        BulletinFactory.of(WalletSendEnterAmount.this).showForError(error2);
+                        return;
+                    }
+                    fragmentView.postDelayed(this::returnToWallet, 220);
+                }, queued -> queuedTransaction = queued);
                 AndroidUtilities.runOnUIThread(() -> sendButton.setLoading(false), 1000);
             } else {
                 wallet.emulateSend(recipientAddress, amount, sendingComment, sendingCommentPublicKey, (transaction, error) -> {
@@ -2074,19 +2073,18 @@ public class WalletSendEnterAmount extends UniversalFragment implements Notifica
                     transaction.comment_encrypted = sendingCommentEncrypted;
                     transaction.date = getConnectionsManager().getCurrentTime();
                     AndroidUtilities.hideKeyboard(amountEdit);
-                    WalletActivity.openTransactionSheet(getContext(), getCurrentAccount(), transaction, (comment, comment_encrypted, done) -> {
-                        wallet.send(recipientUser, recipientAddress, amount, comment, comment_encrypted ? getPublicKey() : null, recipientDomain, error2 -> {
-                            if ("PASSCODE_FAILED".equalsIgnoreCase(error2)) return;
-                            done.run(error2);
-                            if (error2 == null) fragmentView.postDelayed(this::returnToWallet, 220);
-                        }, queued -> queuedTransaction = queued);
-                    }, (updatedComment, updatedCommentEncrypted) -> {
-                        comment = updatedComment;
-                        comment_encrypted = updatedCommentEncrypted;
-                        commentView.setText(comment);
-                        commentView.setVisibility(TextUtils.isEmpty(comment) ? View.GONE : View.VISIBLE);
-                        updateCenterBottom();
-                    }, getPublicKey(), null, getResourceProvider());
+                    wallet.send(recipientUser, recipientAddress, amount, sendingComment, sendingCommentPublicKey, recipientDomain, error2 -> {
+                    if ("PASSCODE_FAILED".equalsIgnoreCase(error2)) {
+                        sendButton.setLoading(false);
+                        return;
+                    }
+                    if (error2 != null) {
+                        sendButton.setLoading(false);
+                        BulletinFactory.of(WalletSendEnterAmount.this).showForError(error2);
+                        return;
+                    }
+                    fragmentView.postDelayed(this::returnToWallet, 220);
+                }, queued -> queuedTransaction = queued);
                     AndroidUtilities.runOnUIThread(() -> sendButton.setLoading(false), 1000);
                 });
             }
