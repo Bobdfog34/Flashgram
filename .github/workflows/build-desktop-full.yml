@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
 
     env:
       TBUILD: ${{ github.workspace }}\TBuild
@@ -125,16 +125,16 @@ jobs:
           call configure.bat x64 ^
             -D TDESKTOP_API_ID=611335 ^
             -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c ^
-            -D CMAKE_CONFIGURATION_TYPES=Debug ^
+            -D CMAKE_CONFIGURATION_TYPES=Release ^
             -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF ^
             -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
             -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
             -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
-          cmake --build ..\out --config Debug --parallel
+          cmake --build ..\out --config Release --parallel 2
 
       - name: Package executable
         run: |
-          set OUT=%TBUILD%\tdesktop\out\Debug
+          set OUT=%TBUILD%\tdesktop\out\Release
           copy "%OUT%\Telegram.exe" artifact\Flashgram.exe
           copy "%OUT%\Telegram.exe" artifact\Telegram.exe
           if exist "%OUT%\Updater.exe" copy "%OUT%\Updater.exe" artifact\Flashgram-Updater.exe
