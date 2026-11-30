@@ -8596,6 +8596,8 @@
     <string name="StarsGiftReceived">Received Gift</string>
     <string name="StarsGiveawayPrizeReceived">Received Prize</string>
     <string name="StarsGiftSent">Sent Gift</string>
+    <string name="TelegramStarsSendTitle">Send Stars</string>
+    <string name="TelegramStarsSearchPeople">Search people...</string>
     <string name="StarsGiftSentPopup">Stars Gift Sent!</string>
     <string name="StarsGiftSentPopupInfo_one">**%1$d Star** sent as gift to %2$s.</string>
     <string name="StarsGiftSentPopupInfo_other">**%1$d Stars** sent as gift to %2$s.</string>
