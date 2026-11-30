@@ -271,7 +271,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     // only our own call notifications know it, so other apps can't answer calls via the exported activity
     public final static String VOIP_ANSWER_TOKEN = UUID.randomUUID().toString();
     public final static String EXTRA_FORCE_REQUEST = "force_request";
-    public final static Pattern PREFIX_T_ME_PATTERN = Pattern.compile("^(?:http(?:s|)://|)([A-z0-9-]+?)\\.flashgram\\.net");
+    public final static Pattern PREFIX_T_ME_PATTERN = Pattern.compile("^(?:http(?:s|)://|)([A-z0-9-]+?)\\.(?:t\\.me|flashgram\\.net)");
 
     public static boolean isActive;
     private static int activeInstanceCount;
@@ -2020,7 +2020,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                     String host = data.getHost().toLowerCase();
                                     Matcher prefixMatcher = PREFIX_T_ME_PATTERN.matcher(host);
                                     boolean isPrefix = prefixMatcher.find();
-                                    if (host.equals("flashgram.net") || isPrefix) {
+                                    if (Browser.isTelegramLinkDomain(host) || isPrefix) {
                                         if (isPrefix) {
                                             data = Uri.parse("https://flashgram.net/" + prefixMatcher.group(1) + (TextUtils.isEmpty(data.getPath()) ? "" : data.getPath()) + (TextUtils.isEmpty(data.getQuery()) ? "" : "?" + data.getQuery()));
                                         }

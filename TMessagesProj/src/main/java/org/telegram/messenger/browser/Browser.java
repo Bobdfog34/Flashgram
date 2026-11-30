@@ -234,9 +234,102 @@ public class Browser {
         return null;
     }
 
+    private static final Pattern DIRECT_TELEGRAM_USERNAME = Pattern.compile("(?i)[a-z0-9_]{4,32}");
+    private static final Pattern RESERVED_TELEGRAM_PATH = Pattern.compile("(?i)^(\\$|invoice|addstickers|addemoji|bg|login|joinchat|addstyle|oauth|newbot|auction|stargift_auction|stargift_preview|call|confirmphone|setlanguage|addtheme|search|addcontact|addlist|message|stars_topup|folder|m|s|c|a|story|stories|boost|iv|blog|faq|apps|privacy|terms|getpremium|premium|sendgrams|wallet|resolve|privatepost|proxy|passport|share|game|games|stickers|emoji|gift|gifts|star|stars|business|webapp|start|startapp|channel|group|user|chat|bots|contact|topic|discussion|live|videochat|voicechat|livestream)$");
+
+    public static boolean isTelegramLinkHost(String host) {
+        if (TextUtils.isEmpty(host)) {
+            return false;
+        }
+        host = host.toLowerCase();
+        if ("t.me".equals(host) || "telegram.me".equals(host) || "telegram.dog".equals(host) || "flashgram.net".equals(host)) {
+            return true;
+        }
+        try {
+            final String linkPrefix = MessagesController.getInstance(UserConfig.selectedAccount).linkPrefix;
+            return !TextUtils.isEmpty(linkPrefix) && host.equals(linkPrefix.toLowerCase());
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
+    public static boolean isTelegramLinkDomain(String host) {
+        if (TextUtils.isEmpty(host)) {
+            return false;
+        }
+        host = host.toLowerCase();
+        return isTelegramLinkHost(host)
+            || host.endsWith(".t.me")
+            || host.endsWith(".telegram.me")
+            || host.endsWith(".telegram.dog")
+            || host.endsWith(".flashgram.net");
+    }
+
+    public static boolean isDirectTelegramUsernameLink(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return false;
+        }
+        try {
+            Uri uri = Uri.parse(url);
+            if (uri.getScheme() == null && !url.contains("://")) {
+                uri = Uri.parse("https://" + url);
+            }
+            final String scheme = uri.getScheme();
+            if (scheme != null && !"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+                return false;
+            }
+            if (!isTelegramLinkDomain(AndroidUtilities.getHostAuthority(uri))) {
+                return false;
+            }
+            List<String> segments = uri.getPathSegments();
+            if (segments == null || segments.isEmpty()) {
+                return false;
+            }
+            if (segments.size() == 2 && "s".equalsIgnoreCase(segments.get(0))) {
+                segments = segments.subList(1, 2);
+            }
+            if (segments.size() != 1) {
+                return false;
+            }
+            final String username = segments.get(0);
+            return DIRECT_TELEGRAM_USERNAME.matcher(username).matches()
+                && !RESERVED_TELEGRAM_PATH.matcher(username).matches()
+                && TextUtils.isEmpty(uri.getQuery())
+                && TextUtils.isEmpty(uri.getFragment());
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private static boolean openDirectTelegramLink(Context context, Uri uri, int currentAccount) {
+        try {
+            if (context == null || uri == null) {
+                return false;
+            }
+            if (uri.getScheme() == null && !uri.toString().contains("://")) {
+                uri = Uri.parse("https://" + uri.toString());
+            }
+            if (!isDirectTelegramUsernameLink(uri.toString())) {
+                return false;
+            }
+            final BaseFragment fragment = LaunchActivity.getSafeLastFragment();
+            if (fragment == null) {
+                return false;
+            }
+            final List<String> segments = uri.getPathSegments();
+            final String username = segments.size() == 2 ? segments.get(1) : segments.get(0);
+            MessagesController.getInstance(currentAccount).openByUserName(username, fragment, 2, null);
+            return true;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
     public static boolean urlMustNotHaveConfirmation(String url) {
         return (
             isTelegraphUrl(url, false, true) ||
+            isDirectTelegramUsernameLink(url) ||
             url.matches("^(https://)?t\\.me/iv\\??(/.*|$)") || // t.me/iv?
             url.matches("^(https://)?telegram\\.org/(blog|tour)(/.*|$)") || // telegram.org/blog, telegram.org/tour
             url.matches("^(https://)?fragment\\.com(/.*|$)") // fragment.com
@@ -379,6 +472,9 @@ public class Browser {
             uri = withoutWebAuthTokens(uri);
         }
         final int currentAccount = UserConfig.selectedAccount;
+        if (openDirectTelegramLink(context, uri, currentAccount)) {
+            return;
+        }
         boolean[] forceBrowser = new boolean[]{false};
         boolean internalUri = isInternalUri(uri, forceBrowser);
         String browserPackage = getBrowserPackageName(browser);
@@ -798,7 +894,7 @@ public class Browser {
             return true;
         } else if ("tg".equals(uri.getScheme())) {
             return true;
-        } else if ("flashgram.net".equals(host)) {
+        } else if (isTelegramLinkHost(host)) {
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 if (all) {
@@ -813,7 +909,7 @@ public class Browser {
                 }
                 return true;
             }
-        } else if ("flashgram.net".equals(host)) {
+        } else if (isTelegramLinkHost(host)) {
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 if (all) {
@@ -828,10 +924,10 @@ public class Browser {
                 }
                 return true;
             }
-        } else if ("flashgram.net".equals(host) && uri != null && uri.getPath() != null && uri.getPath().startsWith("/blog/")) {
+        } else if (isTelegramLinkHost(host) && uri != null && uri.getPath() != null && uri.getPath().startsWith("/blog/")) {
             return true;
         } else if (all) {
-            if (host.endsWith("flashgram.net") || host.endsWith("telegra.ph") || host.endsWith("telesco.pe")) {
+            if (isTelegramLinkDomain(host) || host.endsWith("telegra.ph") || host.endsWith("telesco.pe")) {
                 return true;
             }
         }

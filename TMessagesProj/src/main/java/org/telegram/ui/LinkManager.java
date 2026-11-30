@@ -124,7 +124,7 @@ public class LinkManager {
         if (host == null) return false;
         final Matcher prefixMatcher = LaunchActivity.PREFIX_T_ME_PATTERN.matcher(host.toLowerCase());
         final boolean isPrefix = prefixMatcher.find();
-        if (!"flashgram.net".equalsIgnoreCase(host) && !isPrefix)
+        if (!Browser.isTelegramLinkDomain(host) && !isPrefix)
             return false;
 
         if (isPrefix) {
