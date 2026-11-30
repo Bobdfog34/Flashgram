@@ -189,12 +189,14 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         public final long documentId;
         public final int color;
         public final String slug;
+        public TL_stars.TL_starGiftUnique unique;
         private StarsReactionsSheet.Particles particles;
 
         public int position = -1;
 
         public Gift(TL_stars.TL_starGiftUnique gift) {
             id = gift.id;
+            unique = gift;
             document = gift.getDocument();
             documentId = document == null ? 0 : document.id;
             final TL_stars.starGiftAttributeBackdrop backdrop = findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
@@ -573,8 +575,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     public void onGiftClick(Gift gift) {
         try {
+            TL_stars.SavedStarGift saved = null;
             if (list != null && gift.id != 0) {
-                TL_stars.SavedStarGift saved = null;
                 for (int i = 0; i < list.gifts.size(); ++i) {
                     final TL_stars.SavedStarGift candidate = list.gifts.get(i);
                     if (candidate.gift != null && candidate.gift.id == gift.id) {
@@ -582,30 +584,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                         break;
                     }
                 }
-                if (saved != null) {
-                    new StarGiftSheet(getContext(), currentAccount, dialogId, resourcesProvider)
-                        .set(saved, list)
-                        .show();
-                    return;
-                }
             }
-            if (!TextUtils.isEmpty(gift.slug)) {
-                String prefix = MessagesController.getInstance(currentAccount).linkPrefix;
-                if (TextUtils.isEmpty(prefix)) prefix = "flashgram.89-169-12.230.nip.io";
-                String url = prefix.contains("://") ? prefix : "https://" + prefix;
-                if (!url.endsWith("/")) url += "/";
-                Browser.openUrl(getContext(), url + "nft/" + gift.slug);
-                return;
+            final StarGiftSheet sheet = new StarGiftSheet(getContext(), currentAccount, dialogId, resourcesProvider);
+            if (saved != null) {
+                sheet.set(saved, list).show();
+            } else if (gift.unique != null && !TextUtils.isEmpty(gift.slug)) {
+                sheet.set(gift.slug, gift.unique, list).show();
+            } else {
+                Toast.makeText(getContext(), "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c NFT", Toast.LENGTH_SHORT).show();
             }
-            Toast.makeText(getContext(), " NFT пока недоступен", Toast.LENGTH_SHORT).show();
         } catch (Throwable e) {
-            try {
-                if (!TextUtils.isEmpty(gift.slug)) {
-                    Browser.openUrl(getContext(), "http://flashgram.89-169-12.230.nip.io/nft/" + gift.slug);
-                    return;
-                }
-            } catch (Throwable ignored) {}
-            Toast.makeText(getContext(), " Не удалось открыть NFT", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c NFT", Toast.LENGTH_SHORT).show();
         }
     }
 }
