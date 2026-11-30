@@ -10935,7 +10935,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
-        hasBalance = balanceView != null && userId != 0 && !UserObject.isService(userId) && !MessagesController.isSupportUser(userId);
+        hasBalance = balanceView != null && userId != 0 && !UserObject.isService(userId) && !MessagesController.isSupportUser(getMessagesController().getUser(userId));
 
         unblockRow = -1;
         joinRow = -1;
