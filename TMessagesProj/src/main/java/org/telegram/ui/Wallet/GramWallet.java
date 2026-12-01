@@ -1,4 +1,4 @@
-﻿package org.telegram.ui.Wallet;
+package org.telegram.ui.Wallet;
 
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.PasskeysController.ktxCallback;
