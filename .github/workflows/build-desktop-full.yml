@@ -129,7 +129,7 @@ jobs:
             -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
             -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
             -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
-          cmake --build ..\out --config Debug --parallel
+          cmake --build ..\out --config Debug --parallel 1
 
       - name: Package executable
         run: |
