@@ -32,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
@@ -63,9 +64,10 @@ import java.math.BigDecimal;
 import java.util.Locale;
 
 /** A read-only view of the card published on a user's profile. */
-public class ProfileWalletCardDialog extends Dialog {
+public class ProfileWalletCardDialog extends Dialog implements NotificationCenter.NotificationCenterDelegate {
     private final BaseFragment fragment;
     private final ProfileMusicView anchor;
+    private final TLRPC.User user;
     private final TL_wallet.card profileCard;
     private final boolean starsMode;
     private final boolean showSendMoney;
@@ -106,6 +108,7 @@ public class ProfileWalletCardDialog extends Dialog {
         super(fragment.getParentActivity(), R.style.TransparentDialog);
         this.fragment = fragment;
         this.anchor = anchor;
+        this.user = user;
         this.profileCard = profileCard;
         this.starsMode = starsMode;
         isSelf = user != null && user.id == UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId();
@@ -454,6 +457,31 @@ afterDismiss = () -> fragment.presentFragment(new SendStarsActivity());
         });
         super.show();
         ViewCompat.requestApplyInsets(root);
+        if (starsMode) {
+            // Flashgram: the cached balance may still be 0 here. Force a fresh
+            // read and refresh the card as soon as the balance arrives.
+            StarsController.getInstance(fragment.getCurrentAccount()).getBalance(false, () -> {
+                if (!closed) AndroidUtilities.runOnUIThread(this::refreshStarsBalance);
+            }, true);
+            NotificationCenter.getInstance(fragment.getCurrentAccount()).addObserver(this, NotificationCenter.starBalanceUpdated);
+        }
+    }
+
+    private void refreshStarsBalance() {
+        if (closed) return;
+        final long balance = StarsController.getInstance(fragment.getCurrentAccount()).getBalance(false);
+        card.setStarsBalance(balance);
+        if (user != null) {
+            publicNote.setText(LocaleController.formatString(R.string.WalletProfileOwnsGrams, UserObject.getFirstName(user),
+                    balance + " STARS"));
+        }
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.starBalanceUpdated) {
+            refreshStarsBalance();
+        }
     }
 
     private void animateTo(float target) {
@@ -506,6 +534,9 @@ afterDismiss = () -> fragment.presentFragment(new SendStarsActivity());
     private void finishDismiss() {
         if (closed) return;
         closed = true;
+        if (starsMode) {
+            NotificationCenter.getInstance(fragment.getCurrentAccount()).removeObserver(this, NotificationCenter.starBalanceUpdated);
+        }
         card.setLayerType(View.LAYER_TYPE_NONE, null);
         anchor.setEjectProgress(0);
         super.dismiss();

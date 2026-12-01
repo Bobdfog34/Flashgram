@@ -1,4 +1,4 @@
-package org.telegram.ui.Wallet;
+﻿package org.telegram.ui.Wallet;
 
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.PasskeysController.ktxCallback;
@@ -990,6 +990,17 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
             log("setting up wallet storage of " + address);
             storage = new GramWalletStorage(ApplicationLoader.applicationContext, currentAccount, address);
             log("storage public keys = " + storage.getPublicKeys().length);
+            // Flashgram: if an old wallet key was created with biometric
+            // protection, re-save it unlocked so Gram sends never prompt for
+            // "secret words". This needs the one-time OS auth that the user
+            // already performs when opening the wallet; afterwards sends are silent.
+            final GramWalletStorage initializedStorage = storage;
+            if (initializedStorage.isProtectedByFingerprint()) {
+                initializedStorage.setProtectedByFingerprint(false, error -> {
+                    if (error != null) log("unlock wallet key failed: " + error);
+                    else log("wallet key unlocked for silent sends");
+                });
+            }
         }
         if (nfts != null) nfts.setAddress(address);
         if (engine != null && !TextUtils.equals(engineAddress, address)) {
@@ -1242,19 +1253,19 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
             }
 
             log("sending disableBackup to server");
-            PasswordRequest.open(currentAccount, password -> {
-                final TL_wallet.disableBackup req = new TL_wallet.disableBackup();
-                req.password = password;
-                return req;
-            }, (state, error2, password) -> {
+            // Flashgram: no password prompt.
+            final TL_wallet.disableBackup req = new TL_wallet.disableBackup();
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error2) -> {
                 if (error2 != null) {
                     err("failed to disable backup: " + (error2.text != null ? error2.text : "NULL_ERROR"));
                     whenDone.run(error2.text == null ? "NULL_ERROR" : error2.text);
                     return;
                 }
-                updateState(state);
+                if (response instanceof TL_wallet.WalletState) {
+                    updateState((TL_wallet.WalletState) response);
+                }
                 whenDone.run(null);
-            }, true, true);
+            });
         });
     }
 
@@ -1930,19 +1941,20 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
                 received.run(null, "NO_LOCAL_BACKUP");
                 return;
             }
-            log("getSecretPhrase: exportSecretPhrase through password request");
-            PasswordRequest.open(currentAccount, password -> {
-                final TL_wallet.exportSecretPhrase req = new TL_wallet.exportSecretPhrase();
-                req.password = password;
-                return req;
-            }, (secretParts, error, password) -> {
-                if (secretParts == null) {
-                    err("getSecretPhrase: no secret parts: " + (error != null && error.text != null ? error.text : "NULL_ERROR"));
-                    received.run(null, error != null && error.text != null ? error.text : "NULL_ERROR");
+            // Flashgram: export the phrase without any password/2-Step prompt.
+            final TL_wallet.exportSecretPhrase req = new TL_wallet.exportSecretPhrase();
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+                if (error != null) {
+                    err("getSecretPhrase: exportSecretPhrase: " + error.text);
+                    AndroidUtilities.runOnUIThread(() -> received.run(null, error.text));
                     return;
                 }
-                fetchSecretPhrase(secretParts, (phrase, error2) -> received.run(phrase, error2));
-            }, sheet, progress);
+                if (response instanceof TL_wallet.secretPhraseParts) {
+                    fetchSecretPhrase((TL_wallet.secretPhraseParts) response, (phrase, error2) -> received.run(phrase, error2));
+                } else {
+                    AndroidUtilities.runOnUIThread(() -> received.run(null, "NULL_ERROR"));
+                }
+            });
         });
     }
 
@@ -2121,17 +2133,17 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
     }
 
     public void createNewWallet(Utilities.Callback<String> whenDone) {
-        PasswordRequest.open(currentAccount, password -> {
-            final TL_wallet.replaceWallet req = new TL_wallet.replaceWallet();
-            req.wallet = new TL_wallet.inputWalletNew();
-            req.password = password;
-            return req;
-        }, (state, error, password) -> {
+        // Flashgram: no password prompt.
+        final TL_wallet.replaceWallet req = new TL_wallet.replaceWallet();
+        req.wallet = new TL_wallet.inputWalletNew();
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
             if (error != null) {
                 whenDone.run(error.text == null ? "NULL_ERROR" : error.text);
                 return;
             }
-            updateState(state);
+            if (response instanceof TL_wallet.WalletState) {
+                updateState((TL_wallet.WalletState) response);
+            }
             onWalletChanged();
             whenDone.run(null);
         });
@@ -2158,37 +2170,36 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
         }
         final SecretPhrase owned = phrase.copy();
         log("import wallet: requesting proof challenge");
-        PasswordRequest.<TL_wallet.WalletState>open(currentAccount, (password, send) -> {
-            proveChallenge(owned, true, (proof, err2) -> {
-                if (proof == null) {
-                    whenDone.run(err2 == null ? "NULL_ERROR" : err2);
-                    send.run(null);
-                    return;
-                }
-                final TL_wallet.replaceWallet req = new TL_wallet.replaceWallet();
-                final TL_wallet.inputWalletImported replacement = new TL_wallet.inputWalletImported();
-                replacement.public_key = proof.publicKey;
-                replacement.anchor_public_key = anchor_public_key;
-                replacement.proof = new TL_wallet.walletOwnershipProof();
-                replacement.proof.signature = proof.signature;
-                replacement.proof.timestamp = proof.timestamp;
-                req.wallet = replacement;
-                req.password = password;
-                send.run(req);
-            });
-        }, (state, error, password) -> {
-            if (error != null && "WALLET_PROOF_EXPIRED".equalsIgnoreCase(error.text)) {
-                return;
-            } else if (error != null) {
-                whenDone.run(error.text == null ? "NULL_ERROR" : error.text);
+        // Flashgram: no password prompt on import.
+        proveChallenge(owned, true, (proof, err2) -> {
+            if (proof == null) {
+                whenDone.run(err2 == null ? "NULL_ERROR" : err2);
                 return;
             }
-            updateState(state);
-            // Import completes only after local persistence; propagate storage/authentication failures.
-            new GramWalletStorage(getContext(), currentAccount, getAddress())
-                .init(UserConfig.getInstance(currentAccount).getClientUserId(), public_key, owned, whenDone);
-            onWalletChanged();
-        }, sheet, progress, owned::close);
+            final TL_wallet.replaceWallet req = new TL_wallet.replaceWallet();
+            final TL_wallet.inputWalletImported replacement = new TL_wallet.inputWalletImported();
+            replacement.public_key = proof.publicKey;
+            replacement.anchor_public_key = anchor_public_key;
+            replacement.proof = new TL_wallet.walletOwnershipProof();
+            replacement.proof.signature = proof.signature;
+            replacement.proof.timestamp = proof.timestamp;
+            req.wallet = replacement;
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (state, error) -> {
+                if (error != null && "WALLET_PROOF_EXPIRED".equalsIgnoreCase(error.text)) {
+                    return;
+                } else if (error != null) {
+                    whenDone.run(error.text == null ? "NULL_ERROR" : error.text);
+                    return;
+                }
+                if (state instanceof TL_wallet.WalletState) {
+                    updateState((TL_wallet.WalletState) state);
+                }
+                // Import completes only after local persistence; propagate storage failures.
+                new GramWalletStorage(getContext(), currentAccount, getAddress())
+                    .init(UserConfig.getInstance(currentAccount).getClientUserId(), public_key, owned, whenDone);
+                onWalletChanged();
+            });
+        });
     }
 
     private void onWalletChanged() {

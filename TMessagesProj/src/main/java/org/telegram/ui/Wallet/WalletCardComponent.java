@@ -733,8 +733,18 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
     public void setStarsBalance(long stars) {
         final SpannableStringBuilder text = new SpannableStringBuilder();
         final SpannableString icon = new SpannableString("STAR");
-        icon.setSpan(createBalanceDiamondSpan(), 0, icon.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // Flashgram: the Stars card shows a gold star, not the Gram diamond.
+        icon.setSpan(new ColoredImageSpan(R.drawable.star_small_inner) {
+            {
+                recolorDrawable = false; // keep the gold gradient
+            }
+            @Override
+            public void draw(Canvas canvas, CharSequence text, int start, int end,
+                             float x, int top, int y, int bottom, Paint paint) {
+                setAlpha(1f);
+                super.draw(canvas, text, start, end, x, top, y, bottom, paint);
+            }
+        }, 0, icon.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.append(icon).append(" ");
         text.append(formatBalance(stars));
         text.append(" ");
