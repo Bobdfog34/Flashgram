@@ -780,6 +780,10 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         private void showGiftOpenFailure(Throwable e, TL_stars.SavedStarGift gift) {
             FileLog.e(e);
             try {
+                android.util.Log.e("FlashgramGift", "failed to open gift sheet", e);
+            } catch (Throwable ignored) {
+            }
+            try {
                 final StringBuilder sb = new StringBuilder();
                 if (gift != null && gift.gift != null) {
                     if (!TextUtils.isEmpty(gift.gift.title)) {

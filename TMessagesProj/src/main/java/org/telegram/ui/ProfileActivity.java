@@ -3840,13 +3840,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 showDialog(new ProfileWalletCardDialog(this, balanceView,
                         getMessagesController().getUser(userId), userInfo.wallet_card));
             });
-            balanceView.setOnStarsClick(() -> {
-                if (getParentActivity() == null) {
-                    return;
-                }
-                showDialog(new ProfileWalletCardDialog(this, balanceView,
-                        getMessagesController().getUser(userId), null, true));
-            });
             musicView.setColor(peerColor);
             if (userInfo != null && userInfo.saved_music != null) {
                 musicView.setMusicDocument(userInfo.saved_music);

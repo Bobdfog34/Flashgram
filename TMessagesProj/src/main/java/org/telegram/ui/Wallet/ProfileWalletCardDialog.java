@@ -36,7 +36,6 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
-import org.telegram.ui.Stars.SendStarsActivity;
 import org.telegram.ui.Stars.StarsController;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
@@ -281,8 +280,11 @@ public class ProfileWalletCardDialog extends Dialog implements NotificationCente
         sendPill.setOnClickListener(v -> {
             if (dismissing) return;
             if (starsMode) {
-afterDismiss = () -> fragment.presentFragment(new SendStarsActivity());
-} else if (isSelf) {
+                // Flashgram: Stars transfers are disabled.
+                dismiss();
+                return;
+            }
+            if (isSelf) {
                 afterDismiss = () -> fragment.presentFragment(new WalletActivity());
             } else if (showHowItWorks) {
                 afterDismiss = () -> WalletActivity.openWalletHowItWorksAlert(fragment.getContext(), fragment.getResourceProvider());
@@ -293,7 +295,7 @@ afterDismiss = () -> fragment.presentFragment(new SendStarsActivity());
             dismiss();
         });
         sendPill.setAlpha(0);
-        sendPill.setVisibility(showButton() ? View.VISIBLE : View.GONE);
+        sendPill.setVisibility(showButton() && !starsMode ? View.VISIBLE : View.GONE);
         root.addView(sendPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
         publicNote = new TextView(getContext());
