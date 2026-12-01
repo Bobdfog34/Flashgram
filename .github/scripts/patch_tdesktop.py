@@ -48,14 +48,23 @@ assert n == 1, "IPv6 loop not found"
 # A callable replacement keeps backslash+n sequences literal. A plain string
 # replacement would be processed by re.sub and turn them into real newlines,
 # breaking the C++ string literal.
+# The public-key block ends with a quote immediately before `};` (see below).
+# A generic `.*?\n};` would swallow everything up to a *later* `};` at the end
+# of the file -- deleting `} // namespace` and leaving every DcOptions method
+# defined inside the anonymous namespace (MSVC C2888/C1075). Match the closing
+# quote explicitly and assert the anonymous namespace remains intact.
 text, n = re.subn(
-    r'const char \*kPublicRSAKeys\[\] = \{.*?\n\};',
+    r'const char \*kPublicRSAKeys\[\] = \{.*?" \};',
     lambda _: rsa_block,
     text,
     count=1,
     flags=re.DOTALL,
 )
 assert n == 1, "kPublicRSAKeys block not found"
+assert "} // namespace" in text, "anonymous namespace closing was lost"
+# Balance check on the edited translation unit: an unmatched '{' means the
+# patch corrupted the file and the build would die with C1075 later.
+assert text.count("{") == text.count("}"), "brace balance broken in dc_options.cpp"
 dc_options.write_bytes(text.encode("utf-8"))
 
 version = root / "Telegram/SourceFiles/core/version.h"
