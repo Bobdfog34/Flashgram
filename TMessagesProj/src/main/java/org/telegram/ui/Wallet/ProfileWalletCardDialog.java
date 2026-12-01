@@ -59,6 +59,7 @@ import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Stories.recorder.HintView2;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 /** A read-only view of the card published on a user's profile. */
 public class ProfileWalletCardDialog extends Dialog {

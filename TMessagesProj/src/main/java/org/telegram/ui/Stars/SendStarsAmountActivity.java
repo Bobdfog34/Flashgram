@@ -90,7 +90,7 @@ public class SendStarsAmountActivity extends BaseFragment {
         frame.addView(surpriseEmojiView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, AndroidUtilities.dp(120), Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
 
-        RecyclerView listView = new RecyclerListView(context);
+        RecyclerListView listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((view, position) -> {
@@ -125,7 +125,7 @@ public class SendStarsAmountActivity extends BaseFragment {
             sending = false;
             if (success) {
                 BulletinFactory.of(this)
-                        .createSimpleBulletin(R.raw.stars_send, getString(R.string.StarsGiftSentPopup))
+                        .createSimpleBulletin(R.raw.stars_send, LocaleController.getString(R.string.StarsGiftSentPopup))
                         .show();
                 finishFragment();
             } else {
@@ -169,8 +169,5 @@ public class SendStarsAmountActivity extends BaseFragment {
         }
     }
 
-    @Override
-    public String getFragmentTag() {
-        return "sendStarsAmount";
-    }
+
 }

@@ -181,7 +181,7 @@ public class SendStarsActivity extends BaseFragment {
 
     private void loadDialogs() {
         dialogs.clear();
-        ArrayList<TLRPC.Dialog> all = MessagesController.getInstance(currentAccount).dialogs;
+        ArrayList<TLRPC.Dialog> all = MessagesController.getInstance(currentAccount).getDialogs(0);
         if (all != null) {
             for (TLRPC.Dialog d : all) {
                 if (d.id > 0) {
@@ -258,8 +258,5 @@ public class SendStarsActivity extends BaseFragment {
         }
     }
 
-    @Override
-    public String getFragmentTag() {
-        return "sendStars";
-    }
+
 }
