@@ -75,6 +75,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
         if (isDice == 1) {
             result = -1;
             for (int a = 0; a < lottieNatives.length; a++) {
+                if (lottieNatives[a] == null) {
+                    continue;
+                }
                 result = lottieNatives[a].getFrame(frameNums[a], backgroundBitmapTmp, a == 0);
                 if (a == 0) {
                     continue;
@@ -103,8 +106,13 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
                 }
             }
 
-            lottieNatives[0].getFrame(Math.max(frameNums[0], 0), backgroundBitmapTmp, true);
+            if (lottieNatives[0] != null) {
+                lottieNatives[0].getFrame(Math.max(frameNums[0], 0), backgroundBitmapTmp, true);
+            }
             for (int a = 0; a < secondLottieNatives.length; a++) {
+                if (secondLottieNatives[a] == null) {
+                    continue;
+                }
                 secondLottieNatives[a].getFrame(secondFrameNums[a] >= 0 ? secondFrameNums[a] : (secondFrameCounts[a] - 1), backgroundBitmapTmp, false);
                 if (!nextFrameIsLast) {
                     if (secondFrameNums[a] + 1 < secondFrameCounts[a]) {
@@ -114,9 +122,12 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
                     }
                 }
             }
-            result = lottieNatives[4].getFrame(frameNums[4], backgroundBitmapTmp, false);
-            if (frameNums[4] + 1 < frameCounts[4]) {
-                frameNums[4]++;
+            result = -1;
+            if (lottieNatives[4] != null) {
+                result = lottieNatives[4].getFrame(frameNums[4], backgroundBitmapTmp, false);
+                if (frameNums[4] + 1 < frameCounts[4]) {
+                    frameNums[4]++;
+                }
             }
             if (secondFrameNums[0] == -1 && secondFrameNums[1] == -1 && secondFrameNums[2] == -1) {
                 nextFrameIsLast = true;
@@ -190,6 +201,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
     }
 
     public boolean setBaseDice(ChatMessageCell messageCell, TLRPC.TL_messages_stickerSet stickerSet) {
+        if (stickerSet == null || stickerSet.documents == null) {
+            return false;
+        }
         if (nativePtr != null || loadingInBackground) {
             return true;
         }
@@ -224,6 +238,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
                     num = 2;
                 }
                 if (num >= stickerSet.documents.size()) {
+                    continue;
+                }
+                if (num < 0 || num >= stickerSet.documents.size()) {
                     continue;
                 }
                 TLRPC.Document document = stickerSet.documents.get(num);
@@ -264,6 +281,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
     }
 
     public boolean setDiceNumber(ChatMessageCell messageCell, int number, TLRPC.TL_messages_stickerSet stickerSet, boolean instant) {
+        if (stickerSet == null || stickerSet.documents == null) {
+            return false;
+        }
         if (secondNativePtr != null || secondLoadingInBackground) {
             return true;
         }
@@ -336,6 +356,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
                     } else {
                         num = 2;
                     }
+                }
+                if (num < 0 || num >= stickerSet.documents.size()) {
+                    continue;
                 }
                 TLRPC.Document document = stickerSet.documents.get(num);
                 File path = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
