@@ -766,9 +766,44 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                             .set(userGift, list)
                             .show();
                     } catch (Throwable e) {
-                        FileLog.e(e);
+                        showGiftOpenFailure(e, userGift);
                     }
                 }
+            }
+        }
+
+        /**
+         * Flashgram: never let a tap on a gift card end in silence. If the rich
+         * sheet fails to build, show the gift details (and the reason) in a plain
+         * native dialog so the user can always see what the gift is.
+         */
+        private void showGiftOpenFailure(Throwable e, TL_stars.SavedStarGift gift) {
+            FileLog.e(e);
+            try {
+                final StringBuilder sb = new StringBuilder();
+                if (gift != null && gift.gift != null) {
+                    if (!TextUtils.isEmpty(gift.gift.title)) {
+                        sb.append(gift.gift.title);
+                        if (gift.gift_num != 0) {
+                            sb.append(" #").append(LocaleController.formatNumber(gift.gift_num, ','));
+                        }
+                        sb.append("\n");
+                    }
+                    if (gift.gift.stars > 0) {
+                        sb.append("\u2b50 ").append(LocaleController.formatNumber(gift.gift.stars, ',')).append("\n");
+                    }
+                }
+                if (sb.length() == 0) {
+                    sb.append(getString(R.string.Gift2TitleSaved)).append("\n");
+                }
+                sb.append("\n");
+                sb.append(e == null ? "unknown error" : e.getClass().getSimpleName() + (TextUtils.isEmpty(e.getMessage()) ? "" : ": " + e.getMessage()));
+                new AlertDialog.Builder(getContext(), resourcesProvider)
+                    .setTitle(getString(R.string.Gift2TitleSaved))
+                    .setMessage(sb.toString())
+                    .setPositiveButton(getString(R.string.OK), null)
+                    .show();
+            } catch (Throwable ignored) {
             }
         }
 
