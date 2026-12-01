@@ -35,6 +35,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
+import org.telegram.ui.Stars.SendStarsActivity;
 import org.telegram.ui.Stars.StarsController;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
@@ -260,8 +261,8 @@ public class ProfileWalletCardDialog extends Dialog {
         send.setUseWrapContent(true);
         send.setPadding(dp(16), 0, dp(16), 0);
         send.setRoundRadius(19);
-        final String buttonText = getString(isSelf ? R.string.WalletOpenMyMoney : showSendMoney ? R.string.WalletSendMoney : R.string.HowDoesItWork);
-        if (!showSendMoney) {
+        final String buttonText = starsMode ? getString(R.string.TelegramStarsSendTitle) : getString(isSelf ? R.string.WalletOpenMyMoney : showSendMoney ? R.string.WalletSendMoney : R.string.HowDoesItWork);
+        if (!showSendMoney || starsMode) {
             send.setText(buttonText, false);
         } else {
             SpannableStringBuilder label = new SpannableStringBuilder("G  ").append(buttonText);
@@ -276,7 +277,9 @@ public class ProfileWalletCardDialog extends Dialog {
         sendPill.setContentDescription(buttonText);
         sendPill.setOnClickListener(v -> {
             if (dismissing) return;
-            if (isSelf) {
+            if (starsMode) {
+afterDismiss = () -> fragment.presentFragment(new SendStarsActivity());
+} else if (isSelf) {
                 afterDismiss = () -> fragment.presentFragment(new WalletActivity());
             } else if (showHowItWorks) {
                 afterDismiss = () -> WalletActivity.openWalletHowItWorksAlert(fragment.getContext(), fragment.getResourceProvider());
@@ -332,7 +335,7 @@ public class ProfileWalletCardDialog extends Dialog {
     }
 
     private boolean showButton() {
-        return showSendMoney || showHowItWorks || isSelf;
+        return starsMode || showSendMoney || showHowItWorks || isSelf;
     }
 
     private int safeTop() {
