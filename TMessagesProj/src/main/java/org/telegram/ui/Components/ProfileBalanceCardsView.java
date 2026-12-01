@@ -124,7 +124,9 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         starLabel.ellipsize(-1);
         gramAmount.ellipsize(Math.max(0, half - gramLabel.getWidth() - reserved));
         starAmount.ellipsize(Math.max(0, half - starLabel.getWidth() - reserved));
-        return cardWidth(gramLabel, gramAmount) + gap + cardWidth(starLabel, starAmount, starSuffix);
+        // Flashgram: keep the Stars pill the same compact width as the Gram pill
+        // (no extra "STARS" suffix) so it does not take more space in the header.
+        return cardWidth(gramLabel, gramAmount) + gap + cardWidth(starLabel, starAmount);
     }
 
     @Override
@@ -135,7 +137,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         final float radius = h / 2f;
 
         final float gramWidth = cardWidth(gramLabel, gramAmount);
-        final float starWidth = cardWidth(starLabel, starAmount, starSuffix);
+        final float starWidth = cardWidth(starLabel, starAmount);
         gramRect.set(0, top, gramWidth, top + h);
         starRect.set(gramWidth + dp(6), top, gramWidth + dp(6) + starWidth, top + h);
 
@@ -161,7 +163,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         final int gramColor = textColor;
         final int starColor = 0xFF6B4300;
         drawCard(canvas, gramRect.left, cy, gramIcon, gramLabel, gramAmount, null, gramColor, alpha);
-        drawCard(canvas, starRect.left, cy, starIcon, starLabel, starAmount, starSuffix, starColor, alpha);
+        drawCard(canvas, starRect.left, cy, starIcon, starLabel, starAmount, null, starColor, alpha);
     }
 
     private void drawCard(Canvas canvas, float left, float cy, Drawable icon, Text label, Text amount, int color, float alpha) {
@@ -200,7 +202,7 @@ public class ProfileBalanceCardsView extends ProfileMusicView {
         final float top = cy - h / 2f;
         final float left = pill.left + dp(8);
         final float gramWidth = cardWidth(gramLabel, gramAmount);
-        final float starWidth = cardWidth(starLabel, starAmount, starSuffix);
+        final float starWidth = cardWidth(starLabel, starAmount);
         gramRect.set(left, top, left + gramWidth, top + h);
         starRect.set(gramRect.right + dp(6), top, gramRect.right + dp(6) + starWidth, top + h);
     }

@@ -6165,8 +6165,26 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         super.dismiss();
     }
 
+    // Flashgram: safe entry point. Any failure while building or presenting a
+    // gift sheet must never take down the app -- show a toast instead.
     @Override
     public void show() {
+        try {
+            showUnsafe();
+        } catch (Throwable e) {
+            FileLog.e(e);
+            safeFailureToast();
+        }
+    }
+
+    private void safeFailureToast() {
+        try {
+            android.widget.Toast.makeText(getContext(), "Не удалось открыть NFT", android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showUnsafe() {
         if (MessagesController.getInstance(currentAccount).isFrozen()) {
             AccountFrozenAlert.show(currentAccount);
             return;
@@ -6184,9 +6202,14 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                     MessagesController.getInstance(currentAccount).putChats(r.chats, false);
                     if (r.gift instanceof TL_stars.TL_starGiftUnique) {
                         AndroidUtilities.runOnUIThread(() -> {
-                            slugStarGift = (TL_stars.TL_starGiftUnique) r.gift;
-                            set(slugStarGift, false);
-                            super.show();
+                            try {
+                                slugStarGift = (TL_stars.TL_starGiftUnique) r.gift;
+                                set(slugStarGift, false);
+                                super.show();
+                            } catch (Throwable e) {
+                                FileLog.e(e);
+                                safeFailureToast();
+                            }
                         });
                         return;
                     }
@@ -6234,10 +6257,15 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                         if (newMessageObject != null) {
                             final MessageObject msg = newMessageObject;
                             AndroidUtilities.runOnUIThread(() -> {
-                                progressDialog.dismiss();
-                                messageObjectRepolled = true;
-                                set(msg);
-                                super.show();
+                                try {
+                                    progressDialog.dismiss();
+                                    messageObjectRepolled = true;
+                                    set(msg);
+                                    super.show();
+                                } catch (Throwable e) {
+                                    FileLog.e(e);
+                                    safeFailureToast();
+                                }
                             });
                         } else {
                             AndroidUtilities.runOnUIThread(() -> {
@@ -6259,10 +6287,15 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
                     StarsController.getInstance(currentAccount).getUserStarGift(getInputStarGift(), savedGift -> {
                         if (savedGift != null) {
-                            progressDialog.dismiss();
-                            userStarGiftRepolled = true;
-                            set(savedGift, null);
-                            super.show();
+                            try {
+                                progressDialog.dismiss();
+                                userStarGiftRepolled = true;
+                                set(savedGift, null);
+                                super.show();
+                            } catch (Throwable e) {
+                                FileLog.e(e);
+                                safeFailureToast();
+                            }
                         } else {
                             progressDialog.dismiss();
                             final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();

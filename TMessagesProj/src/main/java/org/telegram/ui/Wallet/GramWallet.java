@@ -1792,7 +1792,8 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
                     }
                 });
             };
-            if (needsPasscode() && !needsFingerprint()) {
+            // Flashgram: send Gram directly, without an extra passcode/confirmation sheet.
+            if (false && needsPasscode() && !needsFingerprint()) {
                 log("send " + address + ": asking passcode");
                 final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
                 if (lastFragment == null) return;

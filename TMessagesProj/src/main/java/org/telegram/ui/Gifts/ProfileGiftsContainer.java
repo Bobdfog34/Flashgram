@@ -739,31 +739,35 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                         listView.scrollToPosition(0);
                     }
                 } else {
-                    new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider)
-                        .setOnGiftUpdatedListener(() -> {
-                            update(false);
-                        })
-                        .setOnBoughtGift((boughtGift, dialogId, fragmentsImmediately) -> {
-                            list.gifts.remove(userGift);
-                            update(true);
+                    try {
+                        new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider)
+                            .setOnGiftUpdatedListener(() -> {
+                                update(false);
+                            })
+                            .setOnBoughtGift((boughtGift, dialogId, fragmentsImmediately) -> {
+                                list.gifts.remove(userGift);
+                                update(true);
 
-                            if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
-                                BulletinFactory.of(parent.fragment)
-                                    .createSimpleBulletin(boughtGift.getDocument(), getString(R.string.BoughtResoldGiftTitle), formatString(R.string.BoughtResoldGiftText, boughtGift.title + " #" + LocaleController.formatNumber(boughtGift.num, ',')))
-                                    .hideAfterBottomSheet(false)
-                                    .show();
-                            } else {
-                                BulletinFactory.of(parent.fragment)
-                                    .createSimpleBulletin(boughtGift.getDocument(), getString(R.string.BoughtResoldGiftToTitle), formatString(R.string.BoughtResoldGiftToText, DialogObject.getShortName(currentAccount, dialogId)))
-                                    .hideAfterBottomSheet(false)
-                                    .show();
-                            }
-                            if (LaunchActivity.instance != null) {
-                                LaunchActivity.instance.getFireworksOverlay().start(true);
-                            }
-                        })
-                        .set(userGift, list)
-                        .show();
+                                if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                                    BulletinFactory.of(parent.fragment)
+                                        .createSimpleBulletin(boughtGift.getDocument(), getString(R.string.BoughtResoldGiftTitle), formatString(R.string.BoughtResoldGiftText, boughtGift.title + " #" + LocaleController.formatNumber(boughtGift.num, ',')))
+                                        .hideAfterBottomSheet(false)
+                                        .show();
+                                } else {
+                                    BulletinFactory.of(parent.fragment)
+                                        .createSimpleBulletin(boughtGift.getDocument(), getString(R.string.BoughtResoldGiftToTitle), formatString(R.string.BoughtResoldGiftToText, DialogObject.getShortName(currentAccount, dialogId)))
+                                        .hideAfterBottomSheet(false)
+                                        .show();
+                                }
+                                if (LaunchActivity.instance != null) {
+                                    LaunchActivity.instance.getFireworksOverlay().start(true);
+                                }
+                            })
+                            .set(userGift, list)
+                            .show();
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
                 }
             }
         }
@@ -930,14 +934,18 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     if (isMineWithActions(currentAccount, DialogObject.getPeerDialogId(gift.owner_id))) {
                         final boolean worn = StarGiftSheet.isWorn(currentAccount, gift);
                         o.add(worn ? R.drawable.menu_takeoff : R.drawable.menu_wear, getString(worn ? R.string.Gift2Unwear : R.string.Gift2Wear), () -> {
-                            new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
-                                @Override
-                                public BulletinFactory getBulletinFactory() {
-                                    return BulletinFactory.of(parent.fragment);
+                            try {
+                                new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
+                                    @Override
+                                    public BulletinFactory getBulletinFactory() {
+                                        return BulletinFactory.of(parent.fragment);
+                                    }
                                 }
+                                    .set(savedStarGift, null)
+                                    .toggleWear(false);
+                            } catch (Throwable e) {
+                                FileLog.e(e);
                             }
-                                .set(savedStarGift, null)
-                                .toggleWear(false);
                         });
                     }
                     o.addIf(link != null, R.drawable.msg_link2, getString(R.string.CopyLink), () -> {
@@ -947,14 +955,18 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                             .show();
                     });
                     o.addIf(link != null, R.drawable.msg_share, getString(R.string.ShareFile), () -> {
-                        new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
-                            @Override
-                            public BulletinFactory getBulletinFactory() {
-                                return BulletinFactory.of(parent.fragment);
+                        try {
+                            new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
+                                @Override
+                                public BulletinFactory getBulletinFactory() {
+                                    return BulletinFactory.of(parent.fragment);
+                                }
                             }
+                                .set(savedStarGift, null)
+                                .onSharePressed(null);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
                         }
-                            .set(savedStarGift, null)
-                            .onSharePressed(null);
                     });
                 } else if (parent.canReorder() && isCollection) {
                     o.add(R.drawable.tabs_reorder, getString(R.string.Gift2Reorder), () -> {
@@ -983,14 +995,18 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
                     final boolean canTransfer = DialogObject.getPeerDialogId(gift.owner_id) == selfId;
                     o.addIf(canTransfer, R.drawable.menu_transfer, getString(R.string.Gift2TransferOption), () -> {
-                        new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
-                            @Override
-                            public BulletinFactory getBulletinFactory() {
-                                return BulletinFactory.of(parent.fragment);
+                        try {
+                            new StarGiftSheet(getContext(), currentAccount, parent.dialogId, resourcesProvider) {
+                                @Override
+                                public BulletinFactory getBulletinFactory() {
+                                    return BulletinFactory.of(parent.fragment);
+                                }
                             }
+                                .set(savedStarGift, null)
+                                .openTransfer();
+                        } catch (Throwable e) {
+                            FileLog.e(e);
                         }
-                            .set(savedStarGift, null)
-                            .openTransfer();
                     });
                 }
                 if (parent.collections.isMine() && isCollection) {
