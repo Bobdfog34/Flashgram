@@ -5034,7 +5034,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 this.messageObject = null;
             } catch (Throwable ignored) {
             }
-            showFallbackGiftSheet(savedStarGift != null ? savedStarGift.gift : null, savedStarGift != null && savedStarGift.can_upgrade, savedStarGift != null ? savedStarGift.date : 0, e);
+            showGiftOpenError(getContext(), e, savedStarGift != null ? savedStarGift.gift : null);
             return this;
         }
     }
@@ -5380,7 +5380,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 }
             } catch (Throwable ignored) {
             }
-            showFallbackGiftSheet(gift, canUpgrade, date, e);
+            showGiftOpenError(getContext(), e, gift);
             return this;
         }
     }
@@ -6232,92 +6232,6 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             android.widget.Toast.makeText(getContext(), "Не удалось открыть NFT", android.widget.Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
         }
-    }
-
-    /**
-     * Flashgram: minimal, dependency-light gift sheet used when the rich sheet
-     * fails to build. It always shows the gift and, when possible, the Upgrade
-     * button wired to the real upgrade flow.
-     */
-    private void showFallbackGiftSheet(TL_stars.StarGift gift, boolean canUpgrade, int date, Throwable failure) {
-        final boolean wasFirst = firstSet;
-        String giftName;
-        try {
-            giftName = gift != null ? getGiftName(gift) : null;
-            if (TextUtils.isEmpty(giftName)) {
-                giftName = getString(R.string.Gift2Gift);
-            }
-        } catch (Throwable ignored) {
-            giftName = "";
-        }
-        if (TextUtils.isEmpty(giftName)) {
-            giftName = "Gift";
-        }
-        title = giftName;
-
-        try {
-            if (gift != null) {
-                topView.setGift(gift, false, false, false, false, false);
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            topView.setText(0, giftName, null, null);
-        } catch (Throwable ignored) {
-        }
-        try {
-            tableView.clear();
-        } catch (Throwable ignored) {
-        }
-        if (date != 0) {
-            try {
-                tableView.addRow(getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime,
-                    LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(date * 1000L)),
-                    LocaleController.getInstance().getFormatterDay().format(new Date(date * 1000L))));
-            } catch (Throwable ignored) {
-            }
-        }
-        if (gift != null && gift.stars > 0) {
-            try {
-                tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain("\u2b50 " + LocaleController.formatNumber(gift.stars, ','), .8f));
-            } catch (Throwable ignored) {
-            }
-        }
-        try {
-            button.setFilled(true);
-            button.setText(getString(canUpgrade ? R.string.Gift2UpgradeButtonGift : R.string.OK), !wasFirst);
-            button.setSubText(null, !wasFirst);
-            if (canUpgrade) {
-                button.setOnClickListener(v -> {
-                    try {
-                        openUpgrade();
-                    } catch (Throwable e) {
-                        FileLog.e(e);
-                        showGiftOpenError(getContext(), e, gift);
-                    }
-                });
-            } else {
-                button.setOnClickListener(v -> onBackPressed());
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            if (wasFirst) {
-                switchPage(PAGE_INFO, false);
-                layoutManager.scrollToPosition(1);
-                firstSet = false;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            actionBar.setTitle(getTitle());
-        } catch (Throwable ignored) {
-        }
-        try {
-            updateViewPager();
-        } catch (Throwable ignored) {
-        }
-        showGiftOpenError(getContext(), failure, gift);
     }
 
     public static String giftFailureTrace(Throwable e) {
