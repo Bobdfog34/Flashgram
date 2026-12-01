@@ -5022,6 +5022,24 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
     }
 
     public StarGiftSheet set(TL_stars.SavedStarGift savedStarGift, StarsController.IGiftsList list) {
+        try {
+            return setImpl(savedStarGift, list);
+        } catch (Throwable e) {
+            try {
+                android.util.Log.e("FlashgramGift", "StarGiftSheet.set(SavedStarGift) failed, using fallback", e);
+            } catch (Throwable ignored) {
+            }
+            try {
+                this.savedStarGift = savedStarGift;
+                this.messageObject = null;
+            } catch (Throwable ignored) {
+            }
+            showFallbackGiftSheet(savedStarGift != null ? savedStarGift.gift : null, savedStarGift != null && savedStarGift.can_upgrade, savedStarGift != null ? savedStarGift.date : 0, e);
+            return this;
+        }
+    }
+
+    private StarGiftSheet setImpl(TL_stars.SavedStarGift savedStarGift, StarsController.IGiftsList list) {
         if (savedStarGift == null) {
             return this;
         }
@@ -5336,6 +5354,38 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
     }
 
     public StarGiftSheet set(MessageObject messageObject, StarsController.IGiftsList list) {
+        try {
+            return setImpl(messageObject, list);
+        } catch (Throwable e) {
+            try {
+                android.util.Log.e("FlashgramGift", "StarGiftSheet.set(MessageObject) failed, using fallback", e);
+            } catch (Throwable ignored) {
+            }
+            try {
+                this.savedStarGift = null;
+                this.messageObject = messageObject;
+            } catch (Throwable ignored) {
+            }
+            TL_stars.StarGift gift = null;
+            boolean canUpgrade = false;
+            int date = 0;
+            try {
+                if (messageObject != null && messageObject.messageOwner != null) {
+                    date = messageObject.messageOwner.date;
+                    if (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionStarGift) {
+                        final TLRPC.TL_messageActionStarGift action = (TLRPC.TL_messageActionStarGift) messageObject.messageOwner.action;
+                        gift = action.gift;
+                        canUpgrade = action.can_upgrade;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            showFallbackGiftSheet(gift, canUpgrade, date, e);
+            return this;
+        }
+    }
+
+    private StarGiftSheet setImpl(MessageObject messageObject, StarsController.IGiftsList list) {
         if (messageObject == null || messageObject.messageOwner == null) {
             return this;
         }
@@ -6173,13 +6223,154 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             showUnsafe();
         } catch (Throwable e) {
             FileLog.e(e);
-            safeFailureToast();
+            showGiftOpenError(getContext(), e, getGift());
         }
     }
 
     private void safeFailureToast() {
         try {
             android.widget.Toast.makeText(getContext(), "Не удалось открыть NFT", android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Flashgram: minimal, dependency-light gift sheet used when the rich sheet
+     * fails to build. It always shows the gift and, when possible, the Upgrade
+     * button wired to the real upgrade flow.
+     */
+    private void showFallbackGiftSheet(TL_stars.StarGift gift, boolean canUpgrade, int date, Throwable failure) {
+        final boolean wasFirst = firstSet;
+        String giftName;
+        try {
+            giftName = gift != null ? getGiftName(gift) : null;
+            if (TextUtils.isEmpty(giftName)) {
+                giftName = getString(R.string.Gift2Gift);
+            }
+        } catch (Throwable ignored) {
+            giftName = "";
+        }
+        if (TextUtils.isEmpty(giftName)) {
+            giftName = "Gift";
+        }
+        title = giftName;
+
+        try {
+            if (gift != null) {
+                topView.setGift(gift, false, false, false, false, false);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            topView.setText(0, giftName, null, null);
+        } catch (Throwable ignored) {
+        }
+        try {
+            tableView.clear();
+        } catch (Throwable ignored) {
+        }
+        if (date != 0) {
+            try {
+                tableView.addRow(getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime,
+                    LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(date * 1000L)),
+                    LocaleController.getInstance().getFormatterDay().format(new Date(date * 1000L))));
+            } catch (Throwable ignored) {
+            }
+        }
+        if (gift != null && gift.stars > 0) {
+            try {
+                tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain("\u2b50 " + LocaleController.formatNumber(gift.stars, ','), .8f));
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            button.setFilled(true);
+            button.setText(getString(canUpgrade ? R.string.Gift2UpgradeButtonGift : R.string.OK), !wasFirst);
+            button.setSubText(null, !wasFirst);
+            if (canUpgrade) {
+                button.setOnClickListener(v -> {
+                    try {
+                        openUpgrade();
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                        showGiftOpenError(getContext(), e, gift);
+                    }
+                });
+            } else {
+                button.setOnClickListener(v -> onBackPressed());
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (wasFirst) {
+                switchPage(PAGE_INFO, false);
+                layoutManager.scrollToPosition(1);
+                firstSet = false;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            actionBar.setTitle(getTitle());
+        } catch (Throwable ignored) {
+        }
+        try {
+            updateViewPager();
+        } catch (Throwable ignored) {
+        }
+        showGiftOpenError(getContext(), failure, gift);
+    }
+
+    public static String giftFailureTrace(Throwable e) {
+        if (e == null) {
+            return "unknown error";
+        }
+        try {
+            final java.io.StringWriter sw = new java.io.StringWriter();
+            final java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+            e.printStackTrace(pw);
+            pw.flush();
+            String s = sw.toString();
+            if (s.length() > 8000) {
+                s = s.substring(0, 8000);
+            }
+            return s;
+        } catch (Throwable ignored) {
+            return e.getClass().getName();
+        }
+    }
+
+    /**
+     * Flashgram: shows the real reason a gift sheet failed, with the full stack
+     * trace and a copy button, so it can be reported without adb/logcat.
+     */
+    public static void showGiftOpenError(Context context, Throwable e, TL_stars.StarGift gift) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String giftName = null;
+            try {
+                giftName = gift != null ? getGiftName(gift) : null;
+            } catch (Throwable ignored) {
+            }
+            if (TextUtils.isEmpty(giftName)) {
+                giftName = "Gift";
+            }
+            final String trace = giftFailureTrace(e);
+            final String title = giftName + " - " + (e == null ? "error" : e.getClass().getSimpleName());
+            final AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setMessage(trace)
+                .setPositiveButton(getString(R.string.OK), null)
+                .setNeutralButton("\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c", (d, which) -> AndroidUtilities.addToClipboard(trace))
+                .create();
+            // Delay a bit so the dialog is shown on top of a just-opened sheet.
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    dialog.show();
+                } catch (Throwable ignored) {
+                }
+            }, 900);
         } catch (Throwable ignored) {
         }
     }
@@ -6208,7 +6399,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                                 super.show();
                             } catch (Throwable e) {
                                 FileLog.e(e);
-                                safeFailureToast();
+                                showGiftOpenError(getContext(), e, getGift());
                             }
                         });
                         return;
@@ -6264,7 +6455,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                                     super.show();
                                 } catch (Throwable e) {
                                     FileLog.e(e);
-                                    safeFailureToast();
+                                    showGiftOpenError(getContext(), e, getGift());
                                 }
                             });
                         } else {
@@ -6294,7 +6485,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                                 super.show();
                             } catch (Throwable e) {
                                 FileLog.e(e);
-                                safeFailureToast();
+                                showGiftOpenError(getContext(), e, getGift());
                             }
                         } else {
                             progressDialog.dismiss();

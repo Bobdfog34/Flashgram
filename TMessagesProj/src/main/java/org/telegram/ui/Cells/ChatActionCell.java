@@ -1713,10 +1713,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                     .show();
             } catch (Throwable e) {
                 FileLog.e(e);
-                try {
-                    android.widget.Toast.makeText(getContext(), "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043e\u043a: " + e.getClass().getSimpleName() + (android.text.TextUtils.isEmpty(e.getMessage()) ? "" : ": " + e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
-                } catch (Throwable ignored) {
-                }
+                StarGiftSheet.showGiftOpenError(getContext(), e, action.gift);
             }
         } else if (currentMessageObject.messageOwner.action instanceof TLRPC.TL_messageActionStarGiftUnique) {
             final TLRPC.TL_messageActionStarGiftUnique action = (TLRPC.TL_messageActionStarGiftUnique) currentMessageObject.messageOwner.action;
@@ -1734,10 +1731,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                     .show();
             } catch (Throwable e) {
                 FileLog.e(e);
-                try {
-                    android.widget.Toast.makeText(getContext(), "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u043e\u0434\u0430\u0440\u043e\u043a: " + e.getClass().getSimpleName() + (android.text.TextUtils.isEmpty(e.getMessage()) ? "" : ": " + e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
-                } catch (Throwable ignored) {
-                }
+                StarGiftSheet.showGiftOpenError(getContext(), e, action.gift);
             }
         } else if (currentMessageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetChatTheme) {
             TLRPC.TL_messageActionSetChatTheme action = (TLRPC.TL_messageActionSetChatTheme) currentMessageObject.messageOwner.action;

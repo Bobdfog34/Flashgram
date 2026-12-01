@@ -600,7 +600,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             }
         } catch (Throwable e) {
             FileLog.e(e);
-            Toast.makeText(getContext(), "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c NFT: " + e.getClass().getSimpleName() + (TextUtils.isEmpty(e.getMessage()) ? "" : ": " + e.getMessage()), Toast.LENGTH_LONG).show();
+            StarGiftSheet.showGiftOpenError(getContext(), e, gift != null && gift.unique != null ? gift.unique : null);
         }
     }
 }
