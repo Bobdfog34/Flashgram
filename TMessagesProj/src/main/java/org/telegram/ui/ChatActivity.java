@@ -235,6 +235,8 @@ import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.SimpleActionBarMenuOverlay;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Effects.CompanionDuck;
+import org.telegram.ui.Effects.WeatherOverlay;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.ActionBar.theme.ThemeKey;
@@ -1225,6 +1227,10 @@ public class ChatActivity extends BaseFragment implements
 
     private QuickShareSelectorOverlayLayout quickShareSelectorOverlay;
     private ChatSelectionReactionMenuOverlay selectionReactionsOverlay;
+
+    // Flashgram: companion duck + weather overlay.
+    private CompanionDuck companionDuck;
+    private WeatherOverlay weatherOverlay;
     private SecretVoicePlayer secretVoicePlayer;
 
     private boolean isPauseOnThemePreview;
@@ -4538,6 +4544,23 @@ public class ChatActivity extends BaseFragment implements
         fragmentView = contentView = new ChatActivityFragmentView(context, parentLayout);
 
         viewPositionWatcher = new ViewPositionWatcher(contentView);
+
+        // Flashgram: companion duck + weather overlay live on the chat content.
+        contentView.post(() -> {
+            if (companionDuck != null) {
+                companionDuck.detach(contentView);
+                companionDuck = null;
+            }
+            companionDuck = CompanionDuck.attach(contentView);
+            if (weatherOverlay != null) {
+                AndroidUtilities.removeFromParent(weatherOverlay);
+                weatherOverlay = null;
+            }
+            if (WeatherOverlay.getMode() != WeatherOverlay.OFF) {
+                weatherOverlay = new WeatherOverlay(context);
+                contentView.addView(weatherOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            }
+        });
 
         final ViewGroup parentView = parentChatActivity != null ? parentChatActivity.contentView : contentView;
         glassBackgroundDrawableFactory.setSourceRootView(viewPositionWatcher, parentView);

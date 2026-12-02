@@ -742,6 +742,9 @@ public class LocaleController {
                 }
             }
 
+            // Flashgram ships Russian by default; the device language and the
+            // in-app picker can still switch it afterwards.
+            currentInfo = getLanguageFromDict("ru");
             if (currentInfo == null && systemDefaultLocale.getLanguage() != null) {
                 currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
             }

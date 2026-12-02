@@ -101,6 +101,8 @@ import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.SettingsSearchCell;
+import org.telegram.ui.Effects.CompanionDuck;
+import org.telegram.ui.Effects.WeatherOverlay;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -850,6 +852,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(SettingCell.Factory.of(27, 0xFF3D8BEB, 0xFF2A6FD9, 0, getString(R.string.HeaderSettings)));
         }
 
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader("Flashgram"));
+        items.add(SettingCell.Factory.of(28, 0xFF7FB8F0, 0xFF3B7DD8, R.drawable.settings_theme, "Эффект погоды", null, weatherModeName(WeatherOverlay.getMode())));
+        items.add(SettingCell.Factory.of(29, 0xFFFFD54F, 0xFFF0A91A, R.drawable.settings_features, "Компаньон", null, CompanionDuck.enabled() ? "вкл." : "выкл."));
+        items.add(UItem.asShadow(null));
+
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader(getString(R.string.SettingsDebug)));
@@ -1003,6 +1011,51 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentFragment(new HeaderSettingsActivity());
                 break;
             }
+            case 28: {
+                final String[] labels = {"Выключено", "Снег", "Дождь", "Листья"};
+                final int[] modes = {WeatherOverlay.OFF, WeatherOverlay.SNOW, WeatherOverlay.RAIN, WeatherOverlay.LEAVES};
+                final int current = WeatherOverlay.getMode();
+                int checked = 0;
+                for (int a = 0; a < modes.length; a++) {
+                    if (modes[a] == current) checked = a;
+                }
+                ItemOptions.makeOptions(this, view)
+                    .setChecked(checked)
+                    .addOrUpdateCheck(labels, (index) -> {
+                        WeatherOverlay.setMode(modes[index]);
+                        listView.adapter.update(true);
+                    })
+                    .show();
+                break;
+            }
+            case 29: {
+                final boolean on = !CompanionDuck.enabled();
+                CompanionDuck.setEnabled(on);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(on ? "Утка-компаньон включена" : "Утка-компаньон выключена").show();
+                break;
+            }
+            case 888888888: {
+                // Сервисный код: открывает профиль себя, как у номера себя
+                final TLRPC.User self = UserConfig.getInstance(currentAccount).getCurrentUser();
+                if (self != null) {
+                    Bundle args = new Bundle();
+                    args.putLong("user_id", self.id);
+                    presentFragment(new ProfileActivity(args));
+                } else {
+                    BulletinFactory.of(this).createSimpleBulletin("Аккаунт не загружен").show();
+                }
+                break;
+            }
+        }
+    }
+
+    private static String weatherModeName(int mode) {
+        switch (mode) {
+            case WeatherOverlay.SNOW: return "Снег";
+            case WeatherOverlay.RAIN: return "Дождь";
+            case WeatherOverlay.LEAVES: return "Листья";
+            default: return "Выключено";
         }
     }
 
