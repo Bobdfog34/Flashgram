@@ -512,7 +512,13 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         sb.append(formatStarsAmount(s.getBalance(), 0.66f, ' '));
         starBalanceTextView.setText(sb);
 
-        buyButton.setText(LocaleController.getString(s.getBalance().amount > 0 ? R.string.StarsBuyMore : R.string.StarsBuy), true);
+        boolean topupUnavailable = StarsController.getInstance(currentAccount).getOptionsCached() != null
+                && StarsController.getInstance(currentAccount).getOptionsCached().isEmpty();
+        buyButton.setVisibility(topupUnavailable ? View.GONE : View.VISIBLE);
+        topupButton.setVisibility(topupUnavailable ? View.GONE : View.VISIBLE);
+        if (!topupUnavailable) {
+            buyButton.setText(LocaleController.getString(s.getBalance().amount > 0 ? R.string.StarsBuyMore : R.string.StarsBuy), true);
+        }
 
         final TLRPC.TL_payments_starsRevenueStats stats = BotStarsController.getInstance(currentAccount).getStarsRevenueStats(getUserConfig().getClientUserId());
         updateButtonsLayouts(stats != null && stats.status != null && stats.status.overall_revenue.positive(), true);
@@ -2724,18 +2730,30 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         private final FrameLayout footerView;
         private final FireworksOverlay fireworksOverlay;
+        private boolean topupOptionsReceived;
+        private final StarsIntroActivity intro;
 
         @Override
         public void didReceivedNotification(int id, int account, Object... args) {
             if (id == NotificationCenter.starOptionsLoaded || id == NotificationCenter.starBalanceUpdated) {
+                topupOptionsReceived = true;
                 if (adapter != null) {
                     adapter.update(true);
+                }
+                if (intro != null && intro.buyButton != null) {
+                    boolean unavailable = StarsController.getInstance(currentAccount).getOptionsCached() != null
+                            && StarsController.getInstance(currentAccount).getOptionsCached().isEmpty();
+                    intro.buyButton.setVisibility(unavailable ? View.GONE : View.VISIBLE);
                 }
             }
         }
 
         @Override
         public void show() {
+            if (topupOptionsReceived && (StarsController.getInstance(currentAccount).getOptionsCached() == null
+                    || StarsController.getInstance(currentAccount).getOptionsCached().isEmpty())) {
+                return;
+            }
             long balance = StarsController.getInstance(currentAccount).getBalance().amount;
             BaseFragment lastFragment = LaunchActivity.getLastFragment();
             if (lastFragment instanceof ChatActivity) {
@@ -2761,12 +2779,15 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             Theme.ResourcesProvider resourcesProvider
         ) {
             super(context, null, false, false, false, resourcesProvider);
+            BaseFragment last = LaunchActivity.getSafeLastFragment();
+            intro = last instanceof StarsIntroActivity ? (StarsIntroActivity) last : null;
 
             recyclerListView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
             recyclerListView.setOnItemClickListener((view, position) -> {
                 if (adapter == null) return;
                 UItem item = adapter.getItem(position - 1);
                 if (item == null) return;
+                if (topupOptionsReceived && (StarsController.getInstance(currentAccount).getOptions() == null || StarsController.getInstance(currentAccount).getOptions().isEmpty())) return;
                 onItemClick(item, adapter);
             });
             DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
@@ -2819,9 +2840,14 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         private final int BUTTON_EXPAND = -1;
 
         public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+            ArrayList<TL_stars.TL_starsTopupOption> options = StarsController.getInstance(currentAccount).getOptions();
+            if (topupOptionsReceived && (options == null || options.isEmpty())) {
+                items.add(UItem.asHeader(getString(R.string.YourStarsBalance)));
+                items.add(UItem.asCustom(footerView));
+                return;
+            }
             items.add(UItem.asHeader(getString(R.string.TelegramStarsChoose)));
             int stars = 1;
-            ArrayList<TL_stars.TL_starsTopupOption> options = StarsController.getInstance(currentAccount).getOptions();
             if (options != null && !options.isEmpty()) {
                 int hidden = 0;
                 for (int id = 0; id < options.size(); ++id) {

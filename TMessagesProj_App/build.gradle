@@ -43,7 +43,8 @@ android {
 
     androidResources {
         noCompress += "pack"
-        localeFilters += ["zz"]
+        // Preserve Flashgram's English and Russian localizations in release APKs.
+        localeFilters += ["en", "ru", "zz"]
     }
 
     signingConfigs {

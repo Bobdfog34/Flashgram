@@ -1,0 +1,47 @@
+name: Build Flashgram iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout source with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Require an iOS project
+        shell: bash
+        run: |
+          if ! find . -type d \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -print -quit | grep -q .; then
+            echo 'This repository contains the Android client only. Add the iOS/Xcode source project before building an IPA.' >&2
+            exit 1
+          fi
+
+      - name: Build unsigned IPA
+        shell: bash
+        run: |
+          PROJECT=$(find . -type d \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print -quit)
+          NAME=$(basename "$PROJECT")
+          NAME=${NAME%.*}
+          xcodebuild -project "$PROJECT" -scheme "$NAME" -configuration Release \
+            -sdk iphoneos -archivePath "$PWD/build/$NAME.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO archive
+          mkdir -p "$PWD/build/Payload"
+          APP=$(find "$PWD/build/$NAME.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' -print -quit)
+          cp -R "$APP" "$PWD/build/Payload/"
+          (cd "$PWD/build" && zip -qr "$NAME-unsigned.ipa" Payload)
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flashgram-iOS-unsigned-IPA
+          path: build/*.ipa
+          if-no-files-found: error
+          retention-days: 30
