@@ -304,9 +304,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             giftIds.add(((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id);
         }
         list = StarsController.getInstance(currentAccount).getProfileGiftsList(dialogId);
+        try {
+            android.util.Log.e("FlashgramBubbles", "update dialog=" + dialogId + " enable=" + MessagesController.getInstance(currentAccount).enableGiftsInProfile + " list=" + (list != null ? list.gifts.size() : -1));
+        } catch (Throwable ignored) {}
         if (list != null) {
             for (int i = 0; i < list.gifts.size(); i++) {
                 final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
+                if (i < 5) {
+                    try {
+                        android.util.Log.e("FlashgramBubbles", "gift[" + i + "] pinned=" + savedGift.pinned_to_top + " unsaved=" + savedGift.unsaved + " unique=" + (savedGift.gift instanceof TL_stars.TL_starGiftUnique) + " cls=" + (savedGift.gift == null ? "null" : savedGift.gift.getClass().getSimpleName()));
+                    } catch (Throwable ignored) {}
+                }
                 if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     try {
                         final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
