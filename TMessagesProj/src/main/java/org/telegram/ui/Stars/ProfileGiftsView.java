@@ -85,6 +85,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     public float expandProgress, collapseProgress;
     public boolean isOpening;
+    private String lastBubbleDrawLog;
 
     public void setExpandProgress(float progress) {
         if (this.expandProgress != progress) {
@@ -411,12 +412,30 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
+        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) {
+            if (isAttachedToWindow()) {
+                try {
+                    final String state = "draw skipped count=" + gifts.size() + " expand=" + expandProgress + " collapse=" + collapseProgress + " bounds=" + getWidth() + "x" + getHeight() + " expandY=" + expandY + " maxY=" + maxExpandY;
+                    if (!state.equals(lastBubbleDrawLog)) {
+                        lastBubbleDrawLog = state;
+                        android.util.Log.e("FlashgramBubbles", state);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return;
+        }
 
         final float realX = avatarContainer.getX();
         final float realY = avatarContainer.getY();
         final float realW = (avatarContainer.getWidth()) * avatarContainer.getScaleX();
         final float realH = (avatarContainer.getHeight()) * avatarContainer.getScaleY();
+        try {
+            final String state = "draw count=" + gifts.size() + " expand=" + expandProgress + " collapse=" + collapseProgress + " real=" + realW + "x" + realH + " expandY=" + expandY + " maxY=" + maxExpandY;
+            if (!state.equals(lastBubbleDrawLog)) {
+                lastBubbleDrawLog = state;
+                android.util.Log.e("FlashgramBubbles", state);
+            }
+        } catch (Throwable ignored) {}
 
         final float sz = dpf2(96);
         final float ax = Math.min(realX, (getWidth() - sz) / 2f);
