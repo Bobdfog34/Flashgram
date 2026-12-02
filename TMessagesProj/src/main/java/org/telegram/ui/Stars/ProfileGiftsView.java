@@ -282,9 +282,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public int maxCount;
 
     public void update() {
-        if (!MessagesController.getInstance(currentAccount).enableGiftsInProfile) {
-            return;
-        }
+        // Pinned collectible bubbles are a core Flashgram profile feature.
+        // Don't let a stale appConfig preference suppress them; the loop below
+        // still limits rendering strictly to pinned unique gifts.
 
         maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
         oldGifts.clear();
