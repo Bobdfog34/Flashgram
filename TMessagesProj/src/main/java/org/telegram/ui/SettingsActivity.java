@@ -1030,9 +1030,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case 29: {
                 final boolean on = !CompanionDuck.enabled();
-                CompanionDuck.setEnabled(on);
+                CompanionDuck.setDuckEnabled(on);
                 listView.adapter.update(true);
-                BulletinFactory.of(this).createSimpleBulletin(on ? "Утка-компаньон включена" : "Утка-компаньон выключена").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.utyan_empty, on ? "Утка-компаньон включена" : "Утка-компаньон выключена").show();
                 break;
             }
             case 888888888: {
@@ -1043,7 +1043,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     args.putLong("user_id", self.id);
                     presentFragment(new ProfileActivity(args));
                 } else {
-                    BulletinFactory.of(this).createSimpleBulletin("Аккаунт не загружен").show();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.utyan_empty, "Аккаунт не загружен").show();
                 }
                 break;
             }
