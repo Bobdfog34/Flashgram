@@ -27,7 +27,7 @@ public final class CompanionDuck extends FrameLayout {
 
     private static final long SLEEP_DELAY_MS = 30_000;
     private static final long REACTION_SPACING_MS = 1_000;
-    private static final int DUCK_SIZE = 120;
+    private static final int DUCK_SIZE = 88;
 
     // Lottie duck clips available in the app (res/raw).
     private static final int[] LIFE_CLIPS = {
@@ -108,6 +108,11 @@ public final class CompanionDuck extends FrameLayout {
         setWillNotDraw(false);
         setAlpha(0f);
         setClickable(true);
+        // The duck is decorative: it must not swallow chat scrolls/taps.
+        setOnTouchListener((v, event) -> {
+            onTouchEvent(event);
+            return false;
+        });
     }
 
     private RLottieDrawable create(int res) {
@@ -271,7 +276,7 @@ public final class CompanionDuck extends FrameLayout {
         Context context = chatContentView.getContext();
         CompanionDuck duck = new CompanionDuck(context);
         int size = AndroidUtilities.dp(DUCK_SIZE);
-        chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 56, 6, 0));
+        chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 52, 4, 0));
         duck.bringToFront();
         duck.animate().alpha(1f).setDuration(220).start();
         // 3D duck is the default. setUse3D(false) falls back to Lottie.
