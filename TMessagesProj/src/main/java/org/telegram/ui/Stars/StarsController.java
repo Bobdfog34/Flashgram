@@ -2895,7 +2895,7 @@ public class StarsController {
         final TLRPC.TL_inputInvoiceStarGiftResale inputInvoice = new TLRPC.TL_inputInvoiceStarGiftResale();
         inputInvoice.slug = gift.slug;
         inputInvoice.to_id = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
-        inputInvoice.ton = ton;
+        inputInvoice.ton = form != null && form.invoice != null && "TON".equals(form.invoice.currency);
         inputInvoice.message = message;
         inputInvoice.show_name = !hideMyName;
 
@@ -2950,7 +2950,7 @@ public class StarsController {
                     }
                     return;
                 }
-                buyResellingGift(form, gift, dialogId, whenDone);
+                buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
             });
             return;
         }
@@ -2960,7 +2960,7 @@ public class StarsController {
         final TLRPC.TL_inputInvoiceStarGiftResale inputInvoice = new TLRPC.TL_inputInvoiceStarGiftResale();
         inputInvoice.slug = gift.slug;
         inputInvoice.to_id = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
-        inputInvoice.ton = ton;
+        inputInvoice.ton = form != null && form.invoice != null && "TON".equals(form.invoice.currency);
         inputInvoice.message = message;
         inputInvoice.show_name = !hideMyName;
 
@@ -2997,7 +2997,7 @@ public class StarsController {
                     final boolean[] purchased = new boolean[] { false };
                     StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_STAR_GIFT_BUY, name, () -> {
                         purchased[0] = true;
-                        buyResellingGift(form, gift, dialogId, whenDone);
+                        buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
                     }, 0);
                     sheet.setOnDismissListener(d -> {
                         if (whenDone != null && !purchased[0]) {

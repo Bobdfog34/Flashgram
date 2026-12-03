@@ -2602,7 +2602,8 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 if (gift.resell_amount != null) {
                     hasResellPrice = true;
 
-                    final AmountUtils.Amount price = gift.getResellAmount(gift.resale_ton_only ? AmountUtils.Currency.TON : AmountUtils.Currency.STARS);
+                    final AmountUtils.Currency displayCurrency = gift.resale_ton_only ? AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
+                    final AmountUtils.Amount price = gift.getResellAmount(displayCurrency);
                     resellPriceView.setText(LocaleController.formatSpannable(R.string.GiftOnSale, StarsIntroActivity.replaceStars(
                         price.currency == AmountUtils.Currency.TON,
                         "⭐️ " + StarsIntroActivity.formatStarsAmount(price.toTl(), 1, ',')),

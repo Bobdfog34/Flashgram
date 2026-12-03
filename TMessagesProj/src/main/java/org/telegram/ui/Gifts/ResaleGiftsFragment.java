@@ -1168,7 +1168,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
         }
 
-        private boolean starsOnly;
+        // Show both Stars and TON listings by default. TON-only listings were
+        // otherwise rendered as a zero-Star price in the catalog.
+        private boolean starsOnly = false;
 
         private boolean for_craft;
         public ResaleGiftsList forCraft() {
@@ -2450,7 +2452,11 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         private void buyGift(TL_stars.TL_starGiftUnique gift) {
             final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
             progressDialog.showDelayed(400);
-            final long to = UserConfig.getInstance(currentAccount).getClientUserId();
+            // A resale purchase should deliver the gift in the seller's chat,
+            // not into the buyer's Saved Messages.
+            final long sellerDialogId = gift.owner_id != null ? DialogObject.getPeerDialogId(gift.owner_id) : 0;
+            final long to = sellerDialogId != 0 && sellerDialogId != UserConfig.getInstance(currentAccount).getClientUserId()
+                    ? sellerDialogId : UserConfig.getInstance(currentAccount).getClientUserId();
             final AmountUtils.Currency currency = gift.resale_ton_only ? AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
             StarsController.getInstance(currentAccount, currency).getResellingGiftForm(gift, to, form -> {
                 progressDialog.dismiss();
