@@ -1012,22 +1012,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             }
             case 28: {
-                final String[] labels = {"Выключено", "Снег", "Дождь", "Листья"};
-                final int[] modes = {WeatherOverlay.OFF, WeatherOverlay.SNOW, WeatherOverlay.RAIN, WeatherOverlay.LEAVES};
-                final int current = WeatherOverlay.getMode();
-                int checked = 0;
-                for (int a = 0; a < modes.length; a++) {
-                    if (modes[a] == current) checked = a;
-                }
-                ItemOptions options = ItemOptions.makeOptions(this, view);
-                for (int a = 0; a < labels.length; a++) {
-                    final int index = a;
-                    options.addChecked(modes[a] == current, labels[a], () -> {
-                        WeatherOverlay.setMode(modes[index]);
-                        listView.adapter.update(true);
-                    });
-                }
-                options.show();
+                WeatherOverlay.setMode(WeatherOverlay.getMode() == WeatherOverlay.SNOW ? WeatherOverlay.OFF : WeatherOverlay.SNOW);
+                listView.adapter.update(true);
                 break;
             }
             case 29: {
@@ -1053,12 +1039,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private static String weatherModeName(int mode) {
-        switch (mode) {
-            case WeatherOverlay.SNOW: return "Снег";
-            case WeatherOverlay.RAIN: return "Дождь";
-            case WeatherOverlay.LEAVES: return "Листья";
-            default: return "Выключено";
-        }
+        return mode == WeatherOverlay.SNOW ? "\u0421\u043d\u0435\u0433" : "\u0412\u044b\u043a\u043b.";
     }
 
     private boolean onLongClick(UItem item, View view, int position, float x, float y) {

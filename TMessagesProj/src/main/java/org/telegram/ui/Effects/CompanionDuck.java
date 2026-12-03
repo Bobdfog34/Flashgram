@@ -51,6 +51,7 @@ public final class CompanionDuck extends FrameLayout {
     // On by default: Flashgram ships with the companion duck visible in chats.
     // Settings -> "Утюня" toggles it off.
     private static volatile boolean sEnabled = true;
+    private static volatile boolean sUse3D = false;
 
     public static boolean enabled() {
         return sEnabled;
@@ -58,6 +59,10 @@ public final class CompanionDuck extends FrameLayout {
 
     public static void setDuckEnabled(boolean value) {
         sEnabled = value;
+    }
+
+    public static void setUse3D(boolean value) {
+        sUse3D = value;
     }
 
     private final Random random = new Random();
@@ -116,8 +121,14 @@ public final class CompanionDuck extends FrameLayout {
     public void notifyAppeared() {
         lastActivityAt = System.currentTimeMillis();
         sleeping = false;
-        play(greeting, false);
-        postDelayed(() -> play(awake, true), 2600);
+        setAlpha(1f);
+        bringToFront();
+        if (glView != null) {
+            glView.playWave();
+        } else {
+            play(greeting, false);
+            postDelayed(() -> play(awake, true), 2600);
+        }
         scheduleLifeTick();
     }
 
@@ -131,6 +142,11 @@ public final class CompanionDuck extends FrameLayout {
     }
 
     public void notifyIncomingMessage(boolean isSticker) {
+        if (glView != null) {
+            glView.playWave();
+            wakeUp();
+            return;
+        }
         if (!react()) return;
         wakeUp();
         play(isSticker ? surprised : happy, false);
@@ -138,6 +154,11 @@ public final class CompanionDuck extends FrameLayout {
     }
 
     public void notifyOutgoingMessage(boolean isSticker) {
+        if (glView != null) {
+            glView.playWave();
+            wakeUp();
+            return;
+        }
         if (!react()) return;
         wakeUp();
         play(happy, false);
@@ -167,6 +188,10 @@ public final class CompanionDuck extends FrameLayout {
     }
 
     private void onLifeTick() {
+        if (glView != null) {
+            scheduleLifeTick();
+            return;
+        }
         long now = System.currentTimeMillis();
         if (now - lastActivityAt >= SLEEP_DELAY_MS) {
             if (!sleeping) {
@@ -223,11 +248,17 @@ public final class CompanionDuck extends FrameLayout {
         CompanionDuck duck = new CompanionDuck(context);
         int size = AndroidUtilities.dp(DUCK_SIZE);
         chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 56, 6, 0));
+        duck.bringToFront();
         duck.animate().alpha(1f).setDuration(220).start();
-        if (Duck3DView.assetsAvailable()) {
+        // The 3D GLB rig renders a black square on many devices; the official
+        // Lottie duck set is the reliable default. Opt in with setUse3D(true).
+        if (!sUse3D) {
+            duck.notifyAppeared();
+        } else if (Duck3DView.assetsAvailable()) {
             Duck3DView gl = new Duck3DView(context);
             duck.addView(gl, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             duck.glView = gl;
+            duck.notifyAppeared();
         } else {
             duck.notifyAppeared();
         }

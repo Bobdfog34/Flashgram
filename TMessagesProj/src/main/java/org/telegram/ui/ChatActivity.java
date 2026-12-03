@@ -4559,6 +4559,7 @@ public class ChatActivity extends BaseFragment implements
             if (WeatherOverlay.getMode() != WeatherOverlay.OFF) {
                 weatherOverlay = new WeatherOverlay(context);
                 contentView.addView(weatherOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+                weatherOverlay.bringToFront();
             }
         });
 

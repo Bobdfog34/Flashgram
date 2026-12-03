@@ -63,7 +63,24 @@ public final class Duck3DView extends GLSurfaceView {
             ShortBuffer indices;
             int indexCount;
             int tex = 0;
+            float[] color = {1f, 1f, 1f, 1f};
             boolean skinned;
+        }
+
+        private static final class NodeRef {
+            int node;
+            String meshKey;
+            NodeRef(int n, String k) { node = n; meshKey = k; }
+
+            @Override
+            public boolean equals(Object o) {
+                return o instanceof NodeRef && ((NodeRef) o).node == node && ((NodeRef) o).meshKey.equals(meshKey);
+            }
+
+            @Override
+            public int hashCode() {
+                return node * 31 + meshKey.hashCode();
+            }
         }
 
         private static final class Node {
@@ -72,6 +89,8 @@ public final class Duck3DView extends GLSurfaceView {
             ArrayList<Integer> children = new ArrayList<>();
             float[] translation, rotation, scale;
             final float[] baseTranslation, baseRotation, baseScale;
+            int mesh = -1;
+            String meshSlot = "";
             final float[] local = new float[16];
             final float[] world = new float[16];
             boolean worldDone;
@@ -97,6 +116,7 @@ public final class Duck3DView extends GLSurfaceView {
         private final ArrayList<Node> nodes = new ArrayList<>();
         private final HashMap<String, Integer> nodeByName = new HashMap<>();
         private final ArrayList<MeshPart> parts = new ArrayList<>();
+        private final ArrayList<NodeRef> partNodes = new ArrayList<>();
         private final ArrayList<Integer> skinJoints = new ArrayList<>();
         private float[] inverseBind;
         private final float[] jointMats = new float[16 * 32];
@@ -107,7 +127,7 @@ public final class Duck3DView extends GLSurfaceView {
         private float idleClock;
 
         private int program;
-        private int uVP, uJoint, uTex, uLight;
+        private int uVP, uJoint, uTex, uLight, uColor, uUseTex;
         private int aPos, aNormal, aUV, aJoint, aWeight;
 
         private final float[] proj = new float[16];
@@ -152,10 +172,11 @@ public final class Duck3DView extends GLSurfaceView {
             accessorMeta.clear();
             org.json.JSONObject root = new org.json.JSONObject(json);
             org.json.JSONArray accs = root.getJSONArray("accessors");
+            org.json.JSONArray views = root.getJSONArray("bufferViews");
             for (int i = 0; i < accs.length(); i++) {
                 org.json.JSONObject a = accs.getJSONObject(i);
                 int bv = a.getInt("bufferView");
-                int bo = a.has("byteOffset") ? a.getInt("byteOffset") : 0;
+                int bo = views.getJSONObject(bv).optInt("byteOffset", 0) + (a.has("byteOffset") ? a.getInt("byteOffset") : 0);
                 int ct = a.getInt("componentType");
                 int count = a.getInt("count");
                 int comps = comps(a.getString("type"));
@@ -167,8 +188,8 @@ public final class Duck3DView extends GLSurfaceView {
             int[] m = accessorMeta.get(acc);
             float[] out = new float[m[3] * m[4]];
             ByteBuffer bb = ByteBuffer.wrap(bin);
-            bb.order(ByteOrder.LITTLE_ENDIAN);
-            bb.position(viewOffsets[m[0]] + m[1]);
+            bb.order(ByteOrder.nativeOrder());
+            bb.position(m[1]);
             for (int i = 0; i < out.length; i++) out[i] = bb.getFloat();
             return out;
         }
@@ -177,8 +198,8 @@ public final class Duck3DView extends GLSurfaceView {
             int[] m = accessorMeta.get(acc);
             int[] out = new int[m[3] * m[4]];
             ByteBuffer bb = ByteBuffer.wrap(bin);
-            bb.order(ByteOrder.LITTLE_ENDIAN);
-            bb.position(viewOffsets[m[0]] + m[1]);
+            bb.order(ByteOrder.nativeOrder());
+            bb.position(m[1]);
             for (int i = 0; i < out.length; i++) {
                 out[i] = m[2] == 5123 ? (bb.getShort() & 0xFFFF) : m[2] == 5121 ? (bb.get() & 0xFF) : bb.getInt();
             }
@@ -213,8 +234,8 @@ public final class Duck3DView extends GLSurfaceView {
                 int[] m = accessorMeta.get(ibmAcc);
                 inverseBind = new float[skinJoints.size() * 16];
                 ByteBuffer bb = ByteBuffer.wrap(bin);
-                bb.order(ByteOrder.LITTLE_ENDIAN);
-                bb.position(viewOffsets[m[0]] + m[1]);
+                bb.order(ByteOrder.nativeOrder());
+                bb.position(m[1]);
                 for (int i = 0; i < inverseBind.length; i++) inverseBind[i] = bb.getFloat();
             }
 
@@ -224,6 +245,7 @@ public final class Duck3DView extends GLSurfaceView {
                 org.json.JSONObject n = nds.getJSONObject(i);
                 Node node = new Node(jVec(n, "translation"), jVec(n, "rotation"), jVec(n, "scale"));
                 node.name = n.optString("name", "node" + i);
+                node.mesh = n.has("mesh") ? n.getInt("mesh") : -1;
                 org.json.JSONArray ch = n.optJSONArray("children");
                 if (ch != null) for (int c = 0; c < ch.length(); c++) node.children.add(ch.getInt(c));
                 nodes.add(node);
@@ -237,6 +259,7 @@ public final class Duck3DView extends GLSurfaceView {
 
             // meshes
             org.json.JSONArray meshes = root.getJSONArray("meshes");
+            HashMap<String, MeshPart> partBySlot = new HashMap<>();
             HashMap<Integer, float[]> meshUV = new HashMap<>();
             HashMap<Integer, int[]> meshTri = new HashMap<>();
             for (int mi = 0; mi < meshes.length(); mi++) {
@@ -297,18 +320,45 @@ public final class Duck3DView extends GLSurfaceView {
                 part.indexCount = tris.length;
                 // skinning attributes
                 if (attrs.has("JOINTS_0")) {
+                    // Skin with the strongest 4 influences and renormalize the weights.
                     float[] j0 = readFloats(attrs.getInt("JOINTS_0"));
                     float[] w0 = readFloats(attrs.getInt("WEIGHTS_0"));
-                    boolean two = attrs.has("JOINTS_1");
+                    float[] j1 = attrs.has("JOINTS_1") ? readFloats(attrs.getInt("JOINTS_1")) : null;
+                    float[] w1 = attrs.has("WEIGHTS_1") ? readFloats(attrs.getInt("WEIGHTS_1")) : null;
                     int vc = pos.length / 3;
                     float[] jw = new float[vc * 4];
                     float[] ww = new float[vc * 4];
+                    int[] jAll = new int[8];
+                    float[] wAll = new float[8];
                     for (int v = 0; v < vc; v++) {
-                        float s = 0;
-                        for (int k = 0; k < 4; k++) s += w0[v * 4 + k];
+                        int n = 0;
                         for (int k = 0; k < 4; k++) {
-                            jw[v * 4 + k] = j0[v * 4 + k];
-                            ww[v * 4 + k] = s > 1e-6f ? w0[v * 4 + k] / s : 0;
+                            jAll[n] = (int) j0[v * 4 + k];
+                            wAll[n++] = w0[v * 4 + k];
+                        }
+                        if (j1 != null && w1 != null) {
+                            for (int k = 0; k < 4; k++) {
+                                jAll[n] = (int) j1[v * 4 + k];
+                                wAll[n++] = w1[v * 4 + k];
+                            }
+                        }
+                        for (int a = 0; a < n - 1; a++) {
+                            for (int b = a + 1; b < n; b++) {
+                                if (wAll[b] > wAll[a]) {
+                                    float tw = wAll[a]; wAll[a] = wAll[b]; wAll[b] = tw;
+                                    int tj = jAll[a]; jAll[a] = jAll[b]; jAll[b] = tj;
+                                }
+                            }
+                        }
+                        float sum = 0;
+                        for (int k = 0; k < 4; k++) sum += wAll[k];
+                        if (sum < 1e-6f) {
+                            wAll[0] = 1f;
+                            sum = 1f;
+                        }
+                        for (int k = 0; k < 4; k++) {
+                            jw[v * 4 + k] = jAll[k];
+                            ww[v * 4 + k] = wAll[k] / sum;
                         }
                     }
                     part.joints = buffer(jw);
@@ -316,6 +366,49 @@ public final class Duck3DView extends GLSurfaceView {
                     part.skinned = true;
                 }
                 parts.add(part);
+            }
+
+            // node -> mesh part wiring: the rig node's children name the slot ("mesh/body")
+            for (int i = 0; i < nodes.size(); i++) {
+                Node n = nodes.get(i);
+                if (n.mesh < 0 || n.mesh >= meshes.length()) continue;
+                org.json.JSONObject prim = meshes.getJSONObject(n.mesh).getJSONArray("primitives").getJSONObject(0);
+                n.meshSlot = prim.has("extras") ? prim.getJSONObject("extras").optString("giftSlot", "") : "";
+                partNodes.add(new NodeRef(i, n.meshSlot));
+            }
+            for (int i = 0; i < nodes.size(); i++) {
+                Node c = nodes.get(i);
+                if (c.mesh < 0 || !c.name.startsWith("mesh/")) continue;
+                String slot = c.name.substring("mesh/".length());
+                partBySlot.put(slot, parts.get(c.mesh));
+            }
+
+            // Bake static node transforms into the unskinned parts; the shader
+            // assumes all vertices already live in the skeleton's space.
+            for (NodeRef ref : partNodes) {
+                Node n = nodes.get(ref.node);
+                if (n.parent < 0) continue;
+                int mi = -1;
+                for (int k = 0; k < parts.size(); k++) {
+                    if (parts.get(k) == partBySlot.get(ref.meshKey)) { mi = k; break; }
+                }
+                if (mi < 0) continue;
+                MeshPart part = parts.get(mi);
+                if (part.skinned) continue;
+                float[] local = new float[16];
+                setTRS(n);
+                System.arraycopy(n.local, 0, local, 0, 16);
+                // apply the parent chain (excluding world translation of the root)
+                Node p = nodes.get(n.parent);
+                while (p != null) {
+                    setTRS(p);
+                    float[] m = new float[16];
+                    Matrix.multiplyMM(m, 0, p.local, 0, local, 0);
+                    System.arraycopy(m, 0, local, 0, 16);
+                    p = p.parent < 0 ? null : nodes.get(p.parent);
+                }
+                part.positions = transform(part.positions, local);
+                part.normals = transformDirections(part.normals, local);
             }
 
             // materials + textures
@@ -353,17 +446,18 @@ public final class Duck3DView extends GLSurfaceView {
                     String slot = mat.has("extras") ? mat.getJSONObject("extras").optString("giftSlot", null) : null;
                     if (slot == null) continue;
                     org.json.JSONObject pbr = mat.optJSONObject("pbrMetallicRoughness");
-                    if (pbr == null || !pbr.has("baseColorTexture")) continue;
+                    MeshPart part = partBySlot.get(slot);
+                    if (part == null || pbr == null) continue;
+                    if (pbr.has("baseColorFactor")) {
+                        org.json.JSONArray f = pbr.getJSONArray("baseColorFactor");
+                        part.color = new float[]{(float) f.optDouble(0, 1), (float) f.optDouble(1, 1), (float) f.optDouble(2, 1), (float) f.optDouble(3, 1)};
+                    }
+                    if (!pbr.has("baseColorTexture") || textures == null) continue;
                     int texIndex = pbr.getJSONObject("baseColorTexture").getInt("index");
                     int imgIndex = textures.getJSONObject(texIndex).getInt("source");
-                    int tex = imageTex[imgIndex];
-                    // assign texture to mesh part by slot name match
-                    for (int mi = 0; mi < meshes.length(); mi++) {
-                        org.json.JSONObject prim = meshes.getJSONObject(mi).getJSONArray("primitives").getJSONObject(0);
-                        String meshSlot = prim.has("extras") ? prim.getJSONObject("extras").optString("giftSlot", null) : null;
-                        if (slot.equals(meshSlot) || (meshSlot != null && meshSlot.startsWith(slot))) {
-                            parts.get(mi).tex = tex;
-                        }
+                    if (imgIndex < 0) imgIndex = textures.getJSONObject(texIndex).getInt("bufferView");
+                    if (imgIndex >= 0 && imgIndex < imageTex.length) {
+                        part.tex = imageTex[imgIndex];
                     }
                 }
             }
@@ -444,6 +538,38 @@ public final class Duck3DView extends GLSurfaceView {
             return fb;
         }
 
+        private static float[] readBuffer(FloatBuffer b) {
+            float[] a = new float[b.capacity()];
+            b.position(0);
+            b.get(a);
+            b.position(0);
+            return a;
+        }
+
+        private static FloatBuffer transform(FloatBuffer src, float[] m) {
+            float[] a = readBuffer(src);
+            float[] out = new float[a.length];
+            for (int i = 0; i < a.length; i += 3) {
+                float x = a[i], y = a[i + 1], z = a[i + 2];
+                out[i] = m[0] * x + m[4] * y + m[8] * z + m[12];
+                out[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+                out[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+            }
+            return buffer(out);
+        }
+
+        private static FloatBuffer transformDirections(FloatBuffer src, float[] m) {
+            float[] a = readBuffer(src);
+            float[] out = new float[a.length];
+            for (int i = 0; i < a.length; i += 3) {
+                float x = a[i], y = a[i + 1], z = a[i + 2];
+                out[i] = m[0] * x + m[4] * y + m[8] * z;
+                out[i + 1] = m[1] * x + m[5] * y + m[9] * z;
+                out[i + 2] = m[2] * x + m[6] * y + m[10] * z;
+            }
+            return buffer(out);
+        }
+
         private static ShortBuffer shortBuffer(int[] arr) {
             ByteBuffer bb = ByteBuffer.allocateDirect(arr.length * 2);
             bb.order(ByteOrder.nativeOrder());
@@ -510,11 +636,13 @@ public final class Duck3DView extends GLSurfaceView {
             int fs = compile(GLES20.GL_FRAGMENT_SHADER,
                 "precision mediump float;\n" +
                 "uniform sampler2D uTex;\n" +
+                "uniform vec4 uColor;\n" +
+                "uniform float uUseTex;\n" +
                 "uniform vec3 uLight;\n" +
                 "varying vec3 vNormal;\n" +
                 "varying vec2 vUV;\n" +
                 "void main(){\n" +
-                "  vec4 c = texture2D(uTex, vUV);\n" +
+                "  vec4 c = mix(uColor, texture2D(uTex, vUV), uUseTex);\n" +
                 "  float d = max(dot(normalize(vNormal), normalize(uLight)), 0.0);\n" +
                 "  gl_FragColor = vec4(c.rgb * (0.75 + 0.4 * d), c.a);\n" +
                 "}\n");
@@ -528,6 +656,8 @@ public final class Duck3DView extends GLSurfaceView {
             uVP = GLES20.glGetUniformLocation(program, "uVP");
             uJoint = GLES20.glGetUniformLocation(program, "uJoint");
             uTex = GLES20.glGetUniformLocation(program, "uTex");
+            uColor = GLES20.glGetUniformLocation(program, "uColor");
+            uUseTex = GLES20.glGetUniformLocation(program, "uUseTex");
             uLight = GLES20.glGetUniformLocation(program, "uLight");
             aPos = GLES20.glGetAttribLocation(program, "aPos");
             aNormal = GLES20.glGetAttribLocation(program, "aNormal");
@@ -662,7 +792,7 @@ public final class Duck3DView extends GLSurfaceView {
             updateWorlds();
             computeSkin();
 
-            Matrix.setLookAtM(view, 0, 0f, 1.05f, 4.0f, 0f, 1.0f, 0f, 0f, 1f, 0f);
+            Matrix.setLookAtM(view, 0, 0f, 1.25f, 3.7f, 0f, 1.15f, 0f, 0f, 1f, 0f);
             Matrix.multiplyMM(vp, 0, proj, 0, view, 0);
             GLES20.glUseProgram(program);
             GLES20.glUniformMatrix4fv(uVP, 1, false, vp, 0);
@@ -673,6 +803,8 @@ public final class Duck3DView extends GLSurfaceView {
 
             for (MeshPart part : parts) {
                 if (part.positions == null || part.indexCount == 0) continue;
+                GLES20.glUniform4fv(uColor, 1, part.color, 0);
+                GLES20.glUniform1f(uUseTex, part.tex == 0 ? 0f : 1f);
                 if (part.tex != 0) GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, part.tex);
                 GLES20.glEnableVertexAttribArray(aPos);
                 GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 0, part.positions);
