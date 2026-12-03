@@ -51,7 +51,7 @@ public final class CompanionDuck extends FrameLayout {
     // On by default: Flashgram ships with the companion duck visible in chats.
     // Settings -> "Утюня" toggles it off.
     private static volatile boolean sEnabled = true;
-    private static volatile boolean sUse3D = false;
+    private static volatile boolean sUse3D = true;
 
     public static boolean enabled() {
         return sEnabled;
@@ -250,18 +250,13 @@ public final class CompanionDuck extends FrameLayout {
         chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 56, 6, 0));
         duck.bringToFront();
         duck.animate().alpha(1f).setDuration(220).start();
-        // The 3D GLB rig renders a black square on many devices; the official
-        // Lottie duck set is the reliable default. Opt in with setUse3D(true).
-        if (!sUse3D) {
-            duck.notifyAppeared();
-        } else if (Duck3DView.assetsAvailable()) {
+        // 3D duck is the default. setUse3D(false) falls back to Lottie.
+        if (Duck3DView.assetsAvailable() && sUse3D) {
             Duck3DView gl = new Duck3DView(context);
             duck.addView(gl, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             duck.glView = gl;
-            duck.notifyAppeared();
-        } else {
-            duck.notifyAppeared();
         }
+        duck.notifyAppeared();
         return duck;
     }
 
