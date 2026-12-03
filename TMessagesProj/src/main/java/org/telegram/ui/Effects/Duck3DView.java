@@ -674,7 +674,8 @@ public final class Duck3DView extends GLSurfaceView {
         public void onSurfaceChanged(GL10 gl, int width, int height) {
             GLES20.glViewport(0, 0, width, height);
             float ratio = (float) width / height;
-            Matrix.frustumM(proj, 0, -ratio * 0.9f, ratio * 0.9f, -0.9f, 0.9f, 0.5f, 20f);
+            // Official scene uses an orthographic camera (ymag 3), matching the flat gift look.
+            Matrix.orthoM(proj, 0, -ratio * 1.5f, ratio * 1.5f, -1.5f, 1.5f, 0.5f, 40f);
         }
 
         private static void setTRS(Node n) {
@@ -792,7 +793,7 @@ public final class Duck3DView extends GLSurfaceView {
             updateWorlds();
             computeSkin();
 
-            Matrix.setLookAtM(view, 0, 0f, 1.25f, 3.7f, 0f, 1.15f, 0f, 0f, 1f, 0f);
+            Matrix.setLookAtM(view, 0, -0.13f, 1.69f, 7.36f, 0f, 1.2f, 0f, 0f, 1f, 0f);
             Matrix.multiplyMM(vp, 0, proj, 0, view, 0);
             GLES20.glUseProgram(program);
             GLES20.glUniformMatrix4fv(uVP, 1, false, vp, 0);
