@@ -854,7 +854,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader("Flashgram"));
-        items.add(SettingCell.Factory.of(28, 0xFF7FB8F0, 0xFF3B7DD8, R.drawable.settings_theme, "Эффект погоды", null, weatherModeName(WeatherOverlay.getMode())));
+        items.add(SettingCell.Factory.of(28, 0xFF7FB8F0, 0xFF3B7DD8, R.drawable.settings_features, "Эффект погоды", null, weatherModeName(WeatherOverlay.getMode())));
         items.add(SettingCell.Factory.of(29, 0xFFFFD54F, 0xFFF0A91A, R.drawable.settings_features, "Компаньон", null, CompanionDuck.enabled() ? "вкл." : "выкл."));
         items.add(UItem.asShadow(null));
 
@@ -1019,13 +1019,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 for (int a = 0; a < modes.length; a++) {
                     if (modes[a] == current) checked = a;
                 }
-                ItemOptions.makeOptions(this, view)
-                    .setChecked(checked)
-                    .addOrUpdateCheck(labels, (index) -> {
+                ItemOptions options = ItemOptions.makeOptions(this, view);
+                for (int a = 0; a < labels.length; a++) {
+                    final int index = a;
+                    options.addChecked(modes[a] == current, labels[a], () -> {
                         WeatherOverlay.setMode(modes[index]);
                         listView.adapter.update(true);
-                    })
-                    .show();
+                    });
+                }
+                options.show();
                 break;
             }
             case 29: {

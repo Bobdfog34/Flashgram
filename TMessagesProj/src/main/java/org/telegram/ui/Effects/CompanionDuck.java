@@ -9,6 +9,7 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.Components.RLottieDrawable;
 
 import java.util.Random;
@@ -84,7 +85,7 @@ public final class CompanionDuck extends FrameLayout {
     }
 
     private RLottieDrawable create(int res) {
-        int size = LayoutHelper.dp(DUCK_SIZE);
+        int size = AndroidUtilities.dp(DUCK_SIZE);
         RLottieDrawable d = new RLottieDrawable(res, size, size);
         d.setAllowDecodeSingleFrame(true);
         d.setAutoRepeat(1);
@@ -185,7 +186,7 @@ public final class CompanionDuck extends FrameLayout {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (current != null) {
-            int size = LayoutHelper.dp(DUCK_SIZE);
+            int size = AndroidUtilities.dp(DUCK_SIZE);
             int x = (getWidth() - size) / 2;
             int y = (getHeight() - size) / 2;
             current.setBounds(x, y, x + size, y + size);
@@ -220,7 +221,7 @@ public final class CompanionDuck extends FrameLayout {
         }
         Context context = chatContentView.getContext();
         CompanionDuck duck = new CompanionDuck(context);
-        int size = LayoutHelper.dp(DUCK_SIZE);
+        int size = AndroidUtilities.dp(DUCK_SIZE);
         chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 56, 6, 0));
         duck.animate().alpha(1f).setDuration(220).start();
         if (Duck3DView.assetsAvailable()) {
