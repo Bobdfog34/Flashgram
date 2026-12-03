@@ -268,49 +268,83 @@ public final class Duck3DView extends GLSurfaceView {
                 float[] pos = readFloats(attrs.getInt("POSITION"));
                 float[] uv;
                 int[] tris;
+                float[] jointsAttr = null;
+                float[] weightsAttr = null;
                 if (prim.has("extensions") && prim.getJSONObject("extensions").has("GIFT_subdivision")) {
                     org.json.JSONObject sd = prim.getJSONObject("extensions").getJSONObject("GIFT_subdivision");
+                    int level = sd.optInt("level", 1);
                     int[] faceSizes = readInts(sd.getInt("faceSizes"));
                     int[] faceIdx = readInts(sd.getInt("faceIndices"));
                     int[] uvIdx = readInts(sd.getInt("uvIndices"));
                     float[] uvVals = readFloats(sd.getInt("uvValues"));
-                    // fan triangulate the cage, pick per-corner UVs
-                    int cornerCount = faceIdx.length;
-                    float[] cornerUV = new float[cornerCount * 2];
-                    for (int c = 0; c < cornerCount; c++) {
-                        cornerUV[c * 2] = uvVals[uvIdx[c] * 2];
-                        cornerUV[c * 2 + 1] = uvVals[uvIdx[c] * 2 + 1];
-                    }
-                    ArrayList<Integer> tri = new ArrayList<>();
-                    int start = 0;
-                    for (int fs : faceSizes) {
-                        for (int k = 1; k < fs - 1; k++) {
-                            tri.add(faceIdx[start]);
-                            tri.add(faceIdx[start + k]);
-                            tri.add(faceIdx[start + k + 1]);
-                        }
-                        start += fs;
-                    }
-                    tris = new int[tri.size()];
-                    for (int i = 0; i < tris.length; i++) tris[i] = tri.get(i);
-                    // vertex UV = average of its corners
-                    uv = new float[pos.length / 3 * 2];
-                    int[] cnt = new int[pos.length / 3];
-                    for (int c = 0; c < cornerCount; c++) {
+
+                    // Average the per-corner UVs onto the control vertices (seams are
+                    // smoothed, which is acceptable for the solid gift colours).
+                    int vc = pos.length / 3;
+                    uv = new float[vc * 2];
+                    int[] cnt = new int[vc];
+                    for (int c = 0; c < faceIdx.length; c++) {
                         int v = faceIdx[c];
-                        uv[v * 2] += cornerUV[c * 2];
-                        uv[v * 2 + 1] += cornerUV[c * 2 + 1];
+                        uv[v * 2] += uvVals[uvIdx[c] * 2];
+                        uv[v * 2 + 1] += uvVals[uvIdx[c] * 2 + 1];
                         cnt[v]++;
                     }
-                    for (int v = 0; v < cnt.length; v++) {
+                    for (int v = 0; v < vc; v++) {
                         if (cnt[v] > 0) { uv[v * 2] /= cnt[v]; uv[v * 2 + 1] /= cnt[v]; }
                     }
+
+                    // Collect skinning attributes in the renderer's compact form.
+                    float[] j0 = attrs.has("JOINTS_0") ? readFloats(attrs.getInt("JOINTS_0")) : null;
+                    float[] w0 = attrs.has("WEIGHTS_0") ? readFloats(attrs.getInt("WEIGHTS_0")) : null;
+                    float[] j1 = attrs.has("JOINTS_1") ? readFloats(attrs.getInt("JOINTS_1")) : null;
+                    float[] w1 = attrs.has("WEIGHTS_1") ? readFloats(attrs.getInt("WEIGHTS_1")) : null;
+
+                    DuckSubdivision.Mesh cage = new DuckSubdivision.Mesh();
+                    cage.pos = pos;
+                    cage.uv = uv;
+                    cage.joints = new float[vc * 4];
+                    cage.weights = new float[vc * 4];
+                    for (int v = 0; v < vc; v++) {
+                        int n = 0;
+                        if (j0 != null && w0 != null) {
+                            for (int k = 0; k < 4 && n < 4; k++) {
+                                cage.joints[v * 4 + n] = j0[v * 4 + k];
+                                cage.weights[v * 4 + n] = w0[v * 4 + k];
+                                n++;
+                            }
+                        }
+                        if (n == 0 && j1 != null && w1 != null) {
+                            for (int k = 0; k < 4 && n < 4; k++) {
+                                cage.joints[v * 4 + n] = j1[v * 4 + k];
+                                cage.weights[v * 4 + n] = w1[v * 4 + k];
+                                n++;
+                            }
+                        }
+                    }
+                    int[][] faces = new int[faceSizes.length][];
+                    int p = 0;
+                    for (int f = 0; f < faceSizes.length; f++) {
+                        int n = faceSizes[f];
+                        int[] face = new int[n];
+                        for (int k = 0; k < n; k++) face[k] = faceIdx[p++];
+                        faces[f] = face;
+                    }
+                    cage.faces = faces;
+
+                    // Official Telegram Catmull-Clark subdivision (OpenSubdiv
+                    // equivalent) turns the visible low-poly cage into a smooth duck.
+                    for (int l = 0; l < level; l++) {
+                        cage = DuckSubdivision.refine(cage);
+                    }
+                    pos = cage.pos;
+                    uv = cage.uv;
+                    jointsAttr = cage.joints;
+                    weightsAttr = cage.weights;
+                    tris = DuckSubdivision.triangulate(cage.faces);
                 } else {
                     tris = readInts(prim.getInt("indices"));
                     uv = readFloats(attrs.getInt("TEXCOORD_0"));
                 }
-                meshUV.put(mi, uv);
-                meshTri.put(mi, tris);
 
                 MeshPart part = new MeshPart();
                 part.positions = buffer(pos);
@@ -318,47 +352,24 @@ public final class Duck3DView extends GLSurfaceView {
                 part.uvs = buffer(uv);
                 part.indices = shortBuffer(tris);
                 part.indexCount = tris.length;
-                // skinning attributes
-                if (attrs.has("JOINTS_0")) {
-                    // Skin with the strongest 4 influences and renormalize the weights.
+                if (jointsAttr != null && weightsAttr != null) {
+                    // Top-4 skinning weights were produced by the subdivider.
+                    part.joints = buffer(jointsAttr);
+                    part.weights = buffer(weightsAttr);
+                    part.skinned = true;
+                } else if (attrs.has("JOINTS_0")) {
                     float[] j0 = readFloats(attrs.getInt("JOINTS_0"));
                     float[] w0 = readFloats(attrs.getInt("WEIGHTS_0"));
-                    float[] j1 = attrs.has("JOINTS_1") ? readFloats(attrs.getInt("JOINTS_1")) : null;
-                    float[] w1 = attrs.has("WEIGHTS_1") ? readFloats(attrs.getInt("WEIGHTS_1")) : null;
                     int vc = pos.length / 3;
                     float[] jw = new float[vc * 4];
                     float[] ww = new float[vc * 4];
-                    int[] jAll = new int[8];
-                    float[] wAll = new float[8];
                     for (int v = 0; v < vc; v++) {
-                        int n = 0;
-                        for (int k = 0; k < 4; k++) {
-                            jAll[n] = (int) j0[v * 4 + k];
-                            wAll[n++] = w0[v * 4 + k];
-                        }
-                        if (j1 != null && w1 != null) {
-                            for (int k = 0; k < 4; k++) {
-                                jAll[n] = (int) j1[v * 4 + k];
-                                wAll[n++] = w1[v * 4 + k];
-                            }
-                        }
-                        for (int a = 0; a < n - 1; a++) {
-                            for (int b = a + 1; b < n; b++) {
-                                if (wAll[b] > wAll[a]) {
-                                    float tw = wAll[a]; wAll[a] = wAll[b]; wAll[b] = tw;
-                                    int tj = jAll[a]; jAll[a] = jAll[b]; jAll[b] = tj;
-                                }
-                            }
-                        }
                         float sum = 0;
-                        for (int k = 0; k < 4; k++) sum += wAll[k];
-                        if (sum < 1e-6f) {
-                            wAll[0] = 1f;
-                            sum = 1f;
-                        }
+                        for (int k = 0; k < 4; k++) sum += w0[v * 4 + k];
+                        if (sum < 1e-6f) { w0[v * 4] = 1f; sum = 1f; }
                         for (int k = 0; k < 4; k++) {
-                            jw[v * 4 + k] = jAll[k];
-                            ww[v * 4 + k] = wAll[k] / sum;
+                            jw[v * 4 + k] = j0[v * 4 + k];
+                            ww[v * 4 + k] = w0[v * 4 + k] / sum;
                         }
                     }
                     part.joints = buffer(jw);
