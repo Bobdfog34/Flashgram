@@ -60,7 +60,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         @Override
         public void run() {
             invalidate();
-            if (isAttachedToWindow() && !ProfileGiftsView.this.gifts.isEmpty() && ProfileGiftsView.this.expandProgress < 1.0f && ProfileGiftsView.this.collapseProgress > 0f) {
+            if (isAttachedToWindow() && !ProfileGiftsView.this.gifts.isEmpty()) {
                 postDelayed(this, 33);
             }
         }
