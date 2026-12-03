@@ -10,6 +10,8 @@ import android.widget.FrameLayout;
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import android.content.SharedPreferences;
 import org.telegram.ui.Components.RLottieDrawable;
 
 import java.util.Random;
@@ -49,9 +51,21 @@ public final class CompanionDuck extends FrameLayout {
     };
 
     // On by default: Flashgram ships with the companion duck visible in chats.
-    // Settings -> "Утюня" toggles it off.
-    private static volatile boolean sEnabled = true;
+    // Settings -> "Утюня" toggles it off. The choice survives app restarts.
+    private static final String PREFS = "flashgram_fx";
+    private static final String KEY_DUCK = "duck_enabled";
+    private static volatile boolean sEnabled = loadEnabled();
     private static volatile boolean sUse3D = true;
+
+    private static boolean loadEnabled() {
+        try {
+            return ApplicationLoader.applicationContext
+                    .getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+                    .getBoolean(KEY_DUCK, true);
+        } catch (Throwable ignore) {
+            return true;
+        }
+    }
 
     public static boolean enabled() {
         return sEnabled;
@@ -59,6 +73,13 @@ public final class CompanionDuck extends FrameLayout {
 
     public static void setDuckEnabled(boolean value) {
         sEnabled = value;
+        try {
+            SharedPreferences.Editor editor = ApplicationLoader.applicationContext
+                    .getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit();
+            editor.putBoolean(KEY_DUCK, value);
+            editor.apply();
+        } catch (Throwable ignore) {
+        }
     }
 
     public static void setUse3D(boolean value) {
@@ -135,6 +156,9 @@ public final class CompanionDuck extends FrameLayout {
     public void notifyHidden() {
         if (lifeTask != null) {
             removeCallbacks(lifeTask);
+        }
+        if (glView != null) {
+            glView.onPause();
         }
         if (current != null) {
             current.stop();
@@ -255,7 +279,9 @@ public final class CompanionDuck extends FrameLayout {
             Duck3DView gl = new Duck3DView(context);
             duck.addView(gl, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             duck.glView = gl;
+            gl.onResume();
         }
+        duck.bringToFront();
         duck.notifyAppeared();
         return duck;
     }
