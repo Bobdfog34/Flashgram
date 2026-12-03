@@ -74,6 +74,7 @@ public final class CompanionDuck extends FrameLayout {
     private final RLottieDrawable[] life = createAll(LIFE_CLIPS);
 
     private Runnable lifeTask;
+    private Duck3DView glView;
 
     public CompanionDuck(Context context) {
         super(context);
@@ -196,8 +197,12 @@ public final class CompanionDuck extends FrameLayout {
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             wakeUp();
-            play(happy, false);
-            postDelayed(() -> play(awake, true), 1700);
+            if (glView != null) {
+                glView.playWave();
+            } else {
+                play(happy, false);
+                postDelayed(() -> play(awake, true), 1700);
+            }
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             return true;
         }
@@ -206,7 +211,8 @@ public final class CompanionDuck extends FrameLayout {
 
     /**
      * Attaches the duck to the top-right of a chat content view. Returns null
-     * when the companion is disabled.
+     * when the companion is disabled. Prefers the 3D duck when the glb assets
+     * are packaged, falls back to the 2D Lottie duck.
      */
     public static CompanionDuck attach(ViewGroup chatContentView) {
         if (!sEnabled || chatContentView == null) {
@@ -217,7 +223,13 @@ public final class CompanionDuck extends FrameLayout {
         int size = LayoutHelper.dp(DUCK_SIZE);
         chatContentView.addView(duck, LayoutHelper.createFrame(size, size, Gravity.TOP | Gravity.RIGHT, 0, 56, 6, 0));
         duck.animate().alpha(1f).setDuration(220).start();
-        duck.notifyAppeared();
+        if (Duck3DView.assetsAvailable()) {
+            Duck3DView gl = new Duck3DView(context);
+            duck.addView(gl, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            duck.glView = gl;
+        } else {
+            duck.notifyAppeared();
+        }
         return duck;
     }
 
