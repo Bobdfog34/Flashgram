@@ -36,7 +36,15 @@ public final class CompanionDuck extends FrameLayout {
             R.raw.utyan_streaming,
             R.raw.utyan_passcode,
             R.raw.utyan_change_number,
-            R.raw.utyan_cache
+            R.raw.utyan_cache,
+            R.raw.utyanbirthday,
+            R.raw.utyandisappear,
+            R.raw.utyandiscussion,
+            R.raw.utyanlinks,
+            R.raw.utyanpasscode,
+            R.raw.utyanrestricted,
+            R.raw.utyansearch,
+            R.raw.utyanstories
     };
 
     // On by default: Flashgram ships with the companion duck visible in chats.
