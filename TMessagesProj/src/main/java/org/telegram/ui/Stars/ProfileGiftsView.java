@@ -412,16 +412,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) {
-            if (isAttachedToWindow()) {
-                try {
-                    final String state = "draw skipped count=" + gifts.size() + " expand=" + expandProgress + " collapse=" + collapseProgress + " bounds=" + getWidth() + "x" + getHeight() + " expandY=" + expandY + " maxY=" + maxExpandY;
-                    if (!state.equals(lastBubbleDrawLog)) {
-                        lastBubbleDrawLog = state;
-                        android.util.Log.e("FlashgramBubbles", state);
-                    }
-                } catch (Throwable ignored) {}
-            }
+        // Flashgram: pinned NFT bubbles are a core feature. Draw them whenever
+        // there are gifts; the old collapseProgress<=0 / expandProgress>=1 gates
+        // silently suppressed them in the normal (non-collapsing) profile state.
+        if (gifts.isEmpty() || getWidth() == 0 || getHeight() == 0) {
             return;
         }
 
