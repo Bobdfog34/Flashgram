@@ -45,6 +45,25 @@ text, n = re.subn(
     count=1,
 )
 assert n == 1, "IPv6 loop not found"
+# Patch the test-mode DC arrays too. Otherwise tdesktop can still fall back
+# to the official Telegram test IPs (149.154.175.10 etc.) and, with regional
+# blocking of those addresses, appears to require a proxy/VPN.
+text, n = re.subn(
+    r'const BuiltInDc kBuiltInDcsTest\[\] = \{.*?\n\};',
+    'const BuiltInDc kBuiltInDcsTest[] = {\n'
+    '\t{ 2, "' + ip + '", ' + str(port) + ' },\n'
+    '};',
+    text, count=1, flags=re.DOTALL,
+)
+assert n == 1, "test DC block not found"
+text, n = re.subn(
+    r'const BuiltInDc kBuiltInDcsIPv6Test\[\] = \{.*?\n\};',
+    'const BuiltInDc kBuiltInDcsIPv6Test[] = {\n'
+    '\t{ 0, "0.0.0.0", 0 },\n'
+    '};',
+    text, count=1, flags=re.DOTALL,
+)
+assert n == 1, "test IPv6 DC block not found"
 # A callable replacement keeps backslash+n sequences literal. A plain string
 # replacement would be processed by re.sub and turn them into real newlines,
 # breaking the C++ string literal.
