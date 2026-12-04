@@ -60,7 +60,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build release APK
-        run: ./gradlew :TMessagesProj_App:assembleArm64Release --stacktrace --no-daemon
+        run: ./gradlew :TMessagesProj_App:assembleAfatRelease --stacktrace --no-daemon
         env:
           GRADLE_OPTS: '-Xmx6g'
 
