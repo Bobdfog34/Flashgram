@@ -1,6 +1,6 @@
 package org.telegram.ui.Gifts;
 
-import android.content.Intent;
+import android.os.Bundle;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -2457,7 +2457,10 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             // The purchased collectible must be delivered to the buyer; sending
             // it to the seller is rejected by the server as STARGIFT_INVALID.
             final long to = UserConfig.getInstance(currentAccount).getClientUserId();
-            final AmountUtils.Currency currency = gift.resale_ton_only ? AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
+            // Prefer whichever currency actually has a price: a Stars-only
+            // resale list can hide TON-priced gifts, which then show as "0 stars".
+            final AmountUtils.Currency currency = gift.getResellAmount(AmountUtils.Currency.STARS).asDecimal() > 0
+                    ? AmountUtils.Currency.STARS : AmountUtils.Currency.TON;
             StarsController.getInstance(currentAccount, currency).getResellingGiftForm(gift, to, form -> {
                 progressDialog.dismiss();
                 if (form == null) return;
@@ -2475,11 +2478,11 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                             final long sellerDialogId = gift.owner_id != null ? DialogObject.getPeerDialogId(gift.owner_id) : 0;
                             if (sellerDialogId > 0 && sellerDialogId != UserConfig.getInstance(currentAccount).getClientUserId()) {
                                 AndroidUtilities.runOnUIThread(() -> {
-                                    if (getParentActivity() != null) {
-                                        getParentActivity().startActivity(new Intent(getParentActivity(), LaunchActivity.class)
-                                                .setAction("com.tmessages.openchat")
-                                                .putExtra("userId", sellerDialogId));
-                                    }
+                                    Bundle args = new Bundle();
+                                    args.putLong("user_id", sellerDialogId);
+                                    ChatActivity chat = new ChatActivity(args);
+                                    BaseFragment last = LaunchActivity.getSafeLastFragment();
+                                    if (last != null) last.presentFragment(chat, true);
                                 }, 250);
                             }
                         }
