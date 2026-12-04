@@ -54,7 +54,8 @@ public final class CompanionDuck extends FrameLayout {
     // Settings -> "Утюня" toggles it off. The choice survives app restarts.
     private static final String PREFS = "flashgram_fx";
     private static final String KEY_DUCK = "duck_enabled";
-    private static volatile boolean sEnabled = loadEnabled();
+    // This build ships without the companion duck; it is enabled in a separate build.
+    private static volatile boolean sEnabled = false;
     private static volatile boolean sUse3D = true;
 
     private static boolean loadEnabled() {
