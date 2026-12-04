@@ -1,5 +1,7 @@
 package org.telegram.ui.Gifts;
 
+import android.content.Intent;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -2452,11 +2454,9 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         private void buyGift(TL_stars.TL_starGiftUnique gift) {
             final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
             progressDialog.showDelayed(400);
-            // A resale purchase should deliver the gift in the seller's chat,
-            // not into the buyer's Saved Messages.
-            final long sellerDialogId = gift.owner_id != null ? DialogObject.getPeerDialogId(gift.owner_id) : 0;
-            final long to = sellerDialogId != 0 && sellerDialogId != UserConfig.getInstance(currentAccount).getClientUserId()
-                    ? sellerDialogId : UserConfig.getInstance(currentAccount).getClientUserId();
+            // The purchased collectible must be delivered to the buyer; sending
+            // it to the seller is rejected by the server as STARGIFT_INVALID.
+            final long to = UserConfig.getInstance(currentAccount).getClientUserId();
             final AmountUtils.Currency currency = gift.resale_ton_only ? AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
             StarsController.getInstance(currentAccount, currency).getResellingGiftForm(gift, to, form -> {
                 progressDialog.dismiss();
@@ -2472,6 +2472,16 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                                 onSelect.run(gift);
                             }
                             dismiss();
+                            final long sellerDialogId = gift.owner_id != null ? DialogObject.getPeerDialogId(gift.owner_id) : 0;
+                            if (sellerDialogId > 0 && sellerDialogId != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (getParentActivity() != null) {
+                                        getParentActivity().startActivity(new Intent(getParentActivity(), LaunchActivity.class)
+                                                .setAction("com.tmessages.openchat")
+                                                .putExtra("userId", sellerDialogId));
+                                    }
+                                }, 250);
+                            }
                         }
                     });
                 }).show();
