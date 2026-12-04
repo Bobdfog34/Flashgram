@@ -2895,7 +2895,7 @@ public class StarsController {
         final TLRPC.TL_inputInvoiceStarGiftResale inputInvoice = new TLRPC.TL_inputInvoiceStarGiftResale();
         inputInvoice.slug = gift.slug;
         inputInvoice.to_id = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
-        inputInvoice.ton = form != null && form.invoice != null && "TON".equals(form.invoice.currency);
+        inputInvoice.ton = ton;
         inputInvoice.message = message;
         inputInvoice.show_name = !hideMyName;
 
