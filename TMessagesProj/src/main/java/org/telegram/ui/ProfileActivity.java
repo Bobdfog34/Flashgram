@@ -10975,7 +10975,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
-            if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
+            // Saved music is public profile content, including on other users'
+            // profiles; show the track pill and its artwork whenever available.
+            if (userInfo != null && userInfo.saved_music != null) {
                 hasMusic = true;
             }
 
