@@ -177,7 +177,7 @@ final class DuckSubdivision {
             for (int k = 0; k < rAttr.length; k++) rAttr[k] *= invN;
             // Standard Catmull-Clark: (F + 2R + (n-3)V) / n.
             for (int k = 0; k < 3; k++) p[k] = (fAvg[k] + 2f * rAvg[k] + (n - 3f) * m.pos[v * 3 + k]) / n;
-            for (int k = 0; k < a.length; k++) a[k] = (fAttr[k] + 2f * rAttr[k] + (n - 3f) * attr[v][k]) / n;
+            for (int k = 0; k < attr[v].length; k++) a[k] = (fAttr[k] + 2f * rAttr[k] + (n - 3f) * attr[v][k]) / n;
             vertexPt[v] = p;
             vertexAttr[v] = a;
         }

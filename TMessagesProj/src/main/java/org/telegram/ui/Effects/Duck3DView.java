@@ -272,7 +272,9 @@ public final class Duck3DView extends GLSurfaceView {
                 float[] weightsAttr = null;
                 if (prim.has("extensions") && prim.getJSONObject("extensions").has("GIFT_subdivision")) {
                     org.json.JSONObject sd = prim.getJSONObject("extensions").getJSONObject("GIFT_subdivision");
-                    int level = sd.optInt("level", 1);
+                    // At least 2 levels are needed to remove the visible
+                    // low-poly facets on the companion duck.
+                    int level = Math.max(2, sd.optInt("level", 1));
                     int[] faceSizes = readInts(sd.getInt("faceSizes"));
                     int[] faceIdx = readInts(sd.getInt("faceIndices"));
                     int[] uvIdx = readInts(sd.getInt("uvIndices"));
