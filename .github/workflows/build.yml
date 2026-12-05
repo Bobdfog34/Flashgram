@@ -64,6 +64,20 @@ jobs:
         env:
           GRADLE_OPTS: '-Xmx6g'
 
+      - name: Re-sign APK with fixed keystore (both v1 and v2)
+        run: |
+          APK=$(find TMessagesProj_App/build/outputs/apk -name '*.apk' -type f | head -1)
+          echo "Resigning $APK"
+          SIGNA="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/apksigner"
+          # Align and re-sign with the repository's fixed release keystore.
+          "$SIGNA" sign --ks TMessagesProj/config/release.keystore \
+            --ks-key-alias "${RELEASE_KEY_ALIAS:-android}" \
+            --ks-pass "pass:${RELEASE_STORE_PASSWORD:-android}" \
+            --key-pass "pass:${RELEASE_KEY_PASSWORD:-android}" \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --out "$APK.signed" "$APK"
+          mv "$APK.signed" "$APK"
+          "$SIGNA" verify --verbose "$APK"
       - name: Verify APK
         run: find TMessagesProj_App/build/outputs/apk -name '*.apk' -type f -printf '%p %s bytes\n'
 
