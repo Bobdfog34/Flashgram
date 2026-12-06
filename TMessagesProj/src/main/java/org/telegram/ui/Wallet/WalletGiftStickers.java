@@ -347,7 +347,10 @@ final class WalletGiftStickers extends View {
         boolean restored, contact, ring, perched, tossed, flewIn, slapped;
         boolean ribbonOn;
         boolean playOnce, playStarted;
-        float curlX, curlY = 1, homeT, homeX, homeY, homeScale, homeAngle, homeDuration, homeCell = 1;
+         float curlX, curlY = 1, homeT, homeX, homeY, homeScale, homeAngle, homeDuration, homeCell = 1;
+         // Telegram stores the optional card corner radius as a percentage.
+         // Keep it with the sticker so server state is not lost on reload.
+         float cornerRadius;
 
         Sticker(TL_wallet.nftItem nft) {
             this.nft = nft;
@@ -1151,7 +1154,8 @@ final class WalletGiftStickers extends View {
                 p.put("x", s.x.target / width);
                 p.put("y", s.y.target / height);
                 p.put("r", s.rotation.target);
-                p.put("s", s.user.target);
+             p.put("s", s.user.target);
+                 p.put("cr", s.cornerRadius);
                 p.put("q", s.perched);
                 edit.putString(s.key, p.toString());
             } catch (Exception ignored) {
@@ -1175,7 +1179,8 @@ final class WalletGiftStickers extends View {
         if (saved == null) return;
         try {
             JSONObject p = new JSONObject(saved);
-            s.user.set((float) p.optDouble("s", 1));
+             s.user.set((float) p.optDouble("s", 1));
+             s.cornerRadius = (float) p.optDouble("cr", 0);
             s.rotation.set((float) p.optDouble("r", 0));
             s.perched = p.optBoolean("q");
             float x = (float) p.getDouble("x") * width, y = (float) p.getDouble("y") * height;
@@ -1207,7 +1212,8 @@ final class WalletGiftStickers extends View {
     }
 
     private void putOnCard(Sticker s, TL_stories.MediaAreaCoordinates c, boolean perched) {
-        s.user.set((float) (c.w / (SHARE * 100)));
+         s.user.set((float) (c.w / (SHARE * 100)));
+         s.cornerRadius = (float) c.radius;
         s.rotation.set(angle((float) c.rotation));
         s.perched = perched;
         s.x.set((float) c.x / 100 * width);
@@ -1387,8 +1393,12 @@ final class WalletGiftStickers extends View {
         c.h = round(n / height * 100);
         float r = s.rotation.target % 360;
         if (r < 0) r += 360;
-        c.rotation = round(r);
-        return c;
+         c.rotation = round(r);
+         if (s.cornerRadius > 0) {
+             c.flags |= 1;
+             c.radius = round(s.cornerRadius);
+         }
+         return c;
     }
 
     private static double round(float v) {
@@ -1401,7 +1411,7 @@ final class WalletGiftStickers extends View {
 
     private static String format(TL_stories.MediaAreaCoordinates c) {
         if (c == null) return "";
-        return String.format(Locale.US, "%.2f,%.2f,%.2f,%.2f", c.x, c.y, c.w, c.rotation % 360);
+         return String.format(Locale.US, "%.2f,%.2f,%.2f,%.2f,%.2f", c.x, c.y, c.w, c.rotation % 360, c.radius);
     }
 
     private String localSignature() {
