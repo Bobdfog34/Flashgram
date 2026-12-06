@@ -71,7 +71,7 @@ jobs:
           SIGNA="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/apksigner"
           # Align and re-sign with the repository's fixed release keystore.
           "$SIGNA" sign --ks TMessagesProj/config/release.keystore \
-            --ks-key-alias "${RELEASE_KEY_ALIAS:-android}" \
+            --ks-key-alias "${RELEASE_KEY_ALIAS:-androidkey}" \
             --ks-pass "pass:${RELEASE_STORE_PASSWORD:-android}" \
             --key-pass "pass:${RELEASE_KEY_PASSWORD:-android}" \
             --v1-signing-enabled true --v2-signing-enabled true \
