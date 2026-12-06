@@ -316,9 +316,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                         android.util.Log.e("FlashgramBubbles", "gift[" + i + "] pinned=" + savedGift.pinned_to_top + " unsaved=" + savedGift.unsaved + " unique=" + (savedGift.gift instanceof TL_stars.TL_starGiftUnique) + " cls=" + (savedGift.gift == null ? "null" : savedGift.gift.getClass().getSimpleName()));
                     } catch (Throwable ignored) {}
                 }
-                // Flashgram: show bubbles for every collectible NFT on the
-                // profile, not only the ones the owner explicitly pinned.
-                if (!savedGift.unsaved && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
+                // Profile bubbles are the gifts explicitly pinned to the profile.
+                // Keep the same semantics as Telegram's profile header: archived,
+                // unsaved and unpinned collectibles must not become bubbles.
+                if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     try {
                         final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
                         if (!giftIds.contains(gift.id)) {
