@@ -316,8 +316,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                         android.util.Log.e("FlashgramBubbles", "gift[" + i + "] pinned=" + savedGift.pinned_to_top + " unsaved=" + savedGift.unsaved + " unique=" + (savedGift.gift instanceof TL_stars.TL_starGiftUnique) + " cls=" + (savedGift.gift == null ? "null" : savedGift.gift.getClass().getSimpleName()));
                     } catch (Throwable ignored) {}
                 }
-                // Flashgram: show bubbles for every collectible NFT on the
-                // profile, not only the ones the owner explicitly pinned.
+                // Flashgram: show as profile bubbles every collectible NFT the
+                // user has pinned/kept on the profile. Some servers do not set
+                // pinned_to_top on saved gifts, so do not require that flag —
+                // otherwise pinned NFTs silently disappear from the header.
                 if (!savedGift.unsaved && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     try {
                         final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
