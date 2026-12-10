@@ -1,4 +1,4 @@
-﻿package org.telegram.ui.Wallet;
+package org.telegram.ui.Wallet;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
