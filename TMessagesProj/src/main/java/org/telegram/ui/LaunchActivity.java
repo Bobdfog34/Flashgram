@@ -1800,7 +1800,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     if (error) {
                         Toast.makeText(this, LocaleController.getString(R.string.UnsupportedContent), Toast.LENGTH_SHORT).show();
                     }
-                } else if ("org.flashgram.netssenger.CREATE_STICKER_PACK".equals(intent.getAction())) {
+                } else if ("org.flashgram.messenger.CREATE_STICKER_PACK".equals(intent.getAction())) {
                     try {
                         importingStickers = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
                         importingStickersEmoji = intent.getStringArrayListExtra("STICKER_EMOJIS");
@@ -2925,9 +2925,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             NotificationCenter.getInstance(intentAccount[0]).postNotificationName(NotificationCenter.closeChats);
                                             push_user_id = userId;
                                             String mimeType = cursor.getString(cursor.getColumnIndex(ContactsContract.Data.MIMETYPE));
-                                            if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.flashgram.netssenger.android.call")) {
+                                            if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.flashgram.messenger.android.call")) {
                                                 audioCallUser = true;
-                                            } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.flashgram.netssenger.android.call.video")) {
+                                            } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.flashgram.messenger.android.call.video")) {
                                                 videoCallUser = true;
                                             }
                                         }
@@ -2938,7 +2938,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                             }
                         }
                     }
-                } else if (intent.getAction().equals("org.flashgram.netssenger.OPEN_ACCOUNT")) {
+                } else if (intent.getAction().equals("org.flashgram.messenger.OPEN_ACCOUNT")) {
                     open_settings = 1;
                 } else if (intent.getAction().equals("new_dialog")) {
                     open_new_dialog = 1;
@@ -7029,7 +7029,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 AndroidUtilities.runOnUIThread(() -> debugSetTheme(mode, style));
             }
         };
-        final IntentFilter filter = new IntentFilter("org.flashgram.netssenger.DEBUG_THEME");
+        final IntentFilter filter = new IntentFilter("org.flashgram.messenger.DEBUG_THEME");
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(debugThemeReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
