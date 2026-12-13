@@ -453,8 +453,11 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         final float realCX = realX + realW / 2.0f;
         final float realCY = realY + realH / 2.0f;
 
-        float expandScale = expandY / maxExpandY;
-        float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+        float expandScale = expandY / Math.max(1f, maxExpandY);
+        // Flashgram: bubbles must be visible in the normal (collapsed) profile state.
+        // expandY already sits below the action bar in the default layout; subtracting
+        // the action bar height made closedAlpha == 0 and hid every bubble.
+        float closedAlpha = 1f;
 
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
@@ -547,7 +550,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         final float realCX = realX + realW / 2f;
         final float realCY = realY + realH / 2f;
         final float expandScale = expandY / Math.max(1f, maxExpandY);
-        final float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+        final float closedAlpha = 1f;
         final long now = System.currentTimeMillis();
         final float gsz = dp(45);
         for (int i = 0; i < gifts.size(); ++i) {
