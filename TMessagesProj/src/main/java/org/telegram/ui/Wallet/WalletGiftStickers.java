@@ -456,7 +456,10 @@ final class WalletGiftStickers extends View {
         if (TextUtils.isEmpty(slug)) return false;
         final int dash = slug.lastIndexOf('-');
         final java.util.Set<String> collections = AppGlobalConfig.getInstance(currentAccount).walletCardBgGifts.get();
-        return collections != null && collections.contains(dash > 0 ? slug.substring(0, dash) : slug);
+        // Flashgram: our self-hosted server does not advertise walletCardBgGifts,
+        // so allow any collectible as a card background instead of blocking all.
+        if (collections == null || collections.isEmpty()) return true;
+        return collections.contains(dash > 0 ? slug.substring(0, dash) : slug);
     }
 
     boolean isColorApplied(TL_wallet.nftItem nft) {
