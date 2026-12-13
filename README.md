@@ -64,5 +64,17 @@ Workflow: `.github/workflows/build.yml` — `assembleAfatRelease` + re-sign v1+v
 4. **"Telegram" label on install.** `AppName=Flashgram` in all strings.xml. Check `values/wear.xml` (`telegram_full_app`), `res/xml/*widget_info.xml`, `config/release/AndroidManifest*.xml`, and unptranslated locales. Verify with `aapt dump badging` on the APK.
 5. **Slow build (~40 min).** CMake/NDK compiles every time. Commit prebuilt `.so` into `jniLibs` and disable `externalNativeBuild`, or add `ccache`; remove push triggers from desktop workflows.
 
+### iOS / IPA build (for iPhone)
+There is NO iOS source in this repo yet — it is Android-only. To build an IPA like the APK:
+1. Take an iOS Telegram-compatible client source (e.g. Telegram-iOS or a fork) and adapt it to our private MTProto server:
+   - host `89.169.12.230`, port `2398`, DC_ID=2
+   - RSA fingerprint `0x9dbe5a4c45febeff` (public key in server config)
+   - bundle id `com.flashgram.messenger` (unique, must install alongside Telegram)
+   - app name `Flashgram`, Russian default language
+   - link domain `flashgram.89-169-12-230.nip.io` for NFT deep links and previews
+2. Add a GitHub Actions workflow on `macos-14` (macos-15 had no runner) that archives the app and uploads an unsigned IPA artifact.
+3. Publish the IPA as a GitHub Release with a direct download link, same as the APK.
+4. NOTE: unsigned IPA must be re-signed with a paid Apple cert with Network Extension entitlement for device install (same rule as VPN).
+
 ### Security
 All GitHub tokens previously pasted in chat are considered **revoked**. Use OAuth / SSH keys instead.
