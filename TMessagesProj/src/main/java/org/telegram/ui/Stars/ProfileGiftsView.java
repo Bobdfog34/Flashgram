@@ -54,7 +54,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     private boolean active = true;
     public void setActive(boolean f) {
         this.active = f;
-        if (f && list != null && !list.loaded && !list.loading) {
+        if (f && list != null && !list.loading) {
             list.load();
         }
     }
@@ -304,7 +304,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             giftIds.add(((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id);
         }
         list = StarsController.getInstance(currentAccount).getProfileGiftsList(dialogId);
-        if (list != null && !list.loaded && !list.loading) {
+        if (list != null && !list.loading) {
             list.load();
         }
         if (list != null) {
