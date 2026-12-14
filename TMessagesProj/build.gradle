@@ -152,6 +152,12 @@ android {
 
         multiDexEnabled true
 
+        ndk {
+            // arm64 is supplied by the prebuilt jniLibs directory. Build the
+            // other ABIs from CMake so the universal APK still supports them.
+            abiFilters "armeabi-v7a", "x86", "x86_64"
+        }
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
@@ -159,6 +165,7 @@ android {
                 targets 'tmessages.49', 'twidget'
             }
         }
+
     }
 
     buildTypes {

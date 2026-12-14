@@ -2,7 +2,7 @@ name: Build Flashgram APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, fg_main]
   workflow_dispatch:
 
 permissions:
@@ -79,12 +79,12 @@ jobs:
           mv "$APK.signed" "$APK"
           "$SIGNA" verify --verbose "$APK"
       - name: Verify APK
-        run: find TMessagesProj_App/build/outputs/apk -name '*.apk' -type f -printf '%p %s bytes\n'
+        run: find TMessagesProj_App/build/outputs/apk/afat/release -name '*.apk' -type f -printf '%p %s bytes\n'
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Flashgram-APK
-          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/**/*.apk
           if-no-files-found: error
           retention-days: 30

@@ -54,6 +54,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     private boolean active = true;
     public void setActive(boolean f) {
         this.active = f;
+        if (f && list != null && !list.loaded && !list.loading) {
+            list.load();
+        }
     }
 
     private final Runnable floatRunnable = new Runnable() {
@@ -85,7 +88,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     public float expandProgress, collapseProgress;
     public boolean isOpening;
-    private String lastBubbleDrawLog;
 
     public void setExpandProgress(float progress) {
         if (this.expandProgress != progress) {
@@ -121,14 +123,15 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     private final AnimatedFloat rightAnimated = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
 
     public void setBounds(float left, float right, float cy, boolean animated, int maxExpandY) {
-        boolean changed = Math.abs(left - this.left) > 0.1f || Math.abs(right - this.right) > 0.1f || Math.abs(cy - this.cy) > 0.1f;
+        float nextMaxExpandY = maxExpandY + cy;
+        boolean changed = Math.abs(left - this.left) > 0.1f || Math.abs(right - this.right) > 0.1f || Math.abs(cy - this.cy) > 0.1f || Math.abs(nextMaxExpandY - this.maxExpandY) > 0.1f;
         this.left = left;
         this.right = right;
         if (!animated) {
             this.rightAnimated.set(this.right, true);
         }
         this.cy = cy;
-        this.maxExpandY = maxExpandY + cy;
+        this.maxExpandY = nextMaxExpandY;
         if (changed) {
             invalidate();
         }
@@ -283,11 +286,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public int maxCount;
 
     public void update() {
-        // Pinned collectible bubbles are a core Flashgram profile feature.
-        // Don't let a stale appConfig preference suppress them; the loop below
-        // still limits rendering strictly to pinned unique gifts.
-
-        maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
+        maxCount = Math.max(0, MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit);
         oldGifts.clear();
         oldGifts.addAll(gifts);
         gifts.clear();
@@ -305,31 +304,26 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             giftIds.add(((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id);
         }
         list = StarsController.getInstance(currentAccount).getProfileGiftsList(dialogId);
-        try {
-            android.util.Log.e("FlashgramBubbles", "update dialog=" + dialogId + " enable=" + MessagesController.getInstance(currentAccount).enableGiftsInProfile + " list=" + (list != null ? list.gifts.size() : -1));
-        } catch (Throwable ignored) {}
+        if (list != null && !list.loaded && !list.loading) {
+            list.load();
+        }
         if (list != null) {
             for (int i = 0; i < list.gifts.size(); i++) {
                 final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
-                if (i < 5) {
-                    try {
-                        android.util.Log.e("FlashgramBubbles", "gift[" + i + "] pinned=" + savedGift.pinned_to_top + " unsaved=" + savedGift.unsaved + " unique=" + (savedGift.gift instanceof TL_stars.TL_starGiftUnique) + " cls=" + (savedGift.gift == null ? "null" : savedGift.gift.getClass().getSimpleName()));
-                    } catch (Throwable ignored) {}
+                if (!savedGift.pinned_to_top || savedGift.unsaved || !(savedGift.gift instanceof TL_stars.TL_starGiftUnique)) {
+                    continue;
                 }
-                // Flashgram: show as profile bubbles every collectible NFT the
-                // user has pinned/kept on the profile. Some servers do not set
-                // pinned_to_top on saved gifts, so do not require that flag —
-                // otherwise pinned NFTs silently disappear from the header.
-                if (!savedGift.unsaved && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
-                    try {
-                        final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
-                        if (!giftIds.contains(gift.id)) {
-                            gifts.add(gift);
-                            giftIds.add(gift.id);
-                        }
-                    } catch (Throwable e) {
-                        FileLog.e(e);
+                if (gifts.size() >= maxCount) {
+                    break;
+                }
+                try {
+                    final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
+                    if (!giftIds.contains(gift.id)) {
+                        gifts.add(gift);
+                        giftIds.add(gift.id);
                     }
+                } catch (Throwable e) {
+                    FileLog.e(e);
                 }
             }
         }
@@ -374,7 +368,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         }
 
         List<Integer> positions = new ArrayList<>();
-        for (int i = 0; i < maxCount; i++) {
+        for (int i = 0; i < Math.max(maxCount, gifts.size()); i++) {
             positions.add(i);
         }
 
@@ -427,13 +421,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         final float realY = avatarContainer.getY();
         final float realW = (avatarContainer.getWidth()) * avatarContainer.getScaleX();
         final float realH = (avatarContainer.getHeight()) * avatarContainer.getScaleY();
-        try {
-            final String state = "draw count=" + gifts.size() + " expand=" + expandProgress + " collapse=" + collapseProgress + " real=" + realW + "x" + realH + " expandY=" + expandY + " maxY=" + maxExpandY;
-            if (!state.equals(lastBubbleDrawLog)) {
-                lastBubbleDrawLog = state;
-                android.util.Log.e("FlashgramBubbles", state);
-            }
-        } catch (Throwable ignored) {}
 
         final float sz = dpf2(96);
         final float ax = Math.min(realX, (getWidth() - sz) / 2f);

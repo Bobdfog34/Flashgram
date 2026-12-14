@@ -204,6 +204,7 @@ android {
                 targets 'tmessages.49', 'twidget'
             }
         }
+
     }
 
     buildFeatures {
