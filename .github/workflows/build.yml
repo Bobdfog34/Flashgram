@@ -59,14 +59,14 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Build release APK
-        run: ./gradlew :TMessagesProj_App:assembleAfatRelease --stacktrace --no-daemon
+      - name: Build arm64-v8a release APK
+        run: ./gradlew :TMessagesProj_App:assembleArm64Release --stacktrace --no-daemon
         env:
           GRADLE_OPTS: '-Xmx6g'
 
       - name: Re-sign APK with fixed keystore (both v1 and v2)
         run: |
-          APK=$(find TMessagesProj_App/build/outputs/apk -name '*.apk' -type f | head -1)
+          APK=$(find TMessagesProj_App/build/outputs/apk/arm64/release -name '*.apk' -type f | head -1)
           echo "Resigning $APK"
           SIGNA="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/apksigner"
           # Align and re-sign with the repository's fixed release keystore.
@@ -78,13 +78,23 @@ jobs:
             --out "$APK.signed" "$APK"
           mv "$APK.signed" "$APK"
           "$SIGNA" verify --verbose "$APK"
-      - name: Verify APK
-        run: find TMessagesProj_App/build/outputs/apk/afat/release -name '*.apk' -type f -printf '%p %s bytes\n'
+      - name: Verify APK (size, ABI, signing)
+        run: |
+          APK=$(find TMessagesProj_App/build/outputs/apk/arm64/release -name '*.apk' -type f | head -1)
+          echo "APK=$APK"
+          stat -c 'size=%s bytes' "$APK"
+          AAPT="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/aapt2"
+          echo "--- package / version / sdk ---"
+          "$AAPT" dump badging "$APK" | grep -E 'package:|sdkVersion:|targetSdkVersion:|native-code:'
+          echo "--- native libs inside APK ---"
+          unzip -l "$APK" | grep -E 'lib/[a-z0-9-]+/' | awk '{print $4}' | sort -u
+          echo "--- apksigner verify ---"
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/apksigner" verify --verbose "$APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Flashgram-APK
-          path: TMessagesProj_App/build/outputs/apk/afat/release/**/*.apk
+          name: Flashgram-arm64
+          path: TMessagesProj_App/build/outputs/apk/arm64/release/**/*.apk
           if-no-files-found: error
           retention-days: 30
